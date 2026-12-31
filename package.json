@@ -1,0 +1,45 @@
+{
+  "name": "todo-matrix",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/svelte": "^5.4.2",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "fake-indexeddb": "^6.2.9",
+    "globals": "^17.15.1",
+    "jsdom": "^29.1.1",
+    "svelte": "^5.64.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "ical.js": "^2.2.1",
+    "idb": "^8.0.4",
+    "rrule": "^2.8.1",
+    "svelte-dnd-action": "^0.9.82",
+    "zod": "^4.6.7"
+  }
+}

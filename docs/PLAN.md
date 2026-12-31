@@ -137,19 +137,19 @@ Status: ☐ not started · ◐ in progress · ☑ done (tests green). The test f
 
 | REQ | Pri | Sprint | Test file(s) | Status |
 |---|---|---|---|---|
-| AUTH-1 | M | 1 | | ☐ |
-| AUTH-2 | M | 1 | | ☐ |
-| AUTH-3 | M | 1 | | ☐ |
-| AUTH-4 | M | 1 | | ☐ |
-| AUTH-5 | M | 1 | | ☐ |
-| AUTH-6 | M | 1 | | ☐ |
-| AUTH-7 | S | 1 | | ☐ |
-| CAP-1 | M | 1 | | ☐ |
-| CAP-2 | M | 1 | | ☐ |
-| CAP-3 | M | 1 | | ☐ |
-| CAP-4 | M | 1 | | ☐ |
-| CAP-5 | M | 1 | | ☐ |
-| CAP-6 | M | 1 | | ☐ |
+| AUTH-1 | M | 1 | unit/auth, e2e/sprint1 | ☑ |
+| AUTH-2 | M | 1 | unit/auth, e2e/sprint1 | ☑ |
+| AUTH-3 | M | 1 | unit/auth, e2e/sprint1 | ☑ |
+| AUTH-4 | M | 1 | unit/auth | ☑ |
+| AUTH-5 | M | 1 | unit/auth, e2e/sprint1 | ☑ |
+| AUTH-6 | M | 1 | unit/i18n, e2e/sprint1 | ☑ |
+| AUTH-7 | S | 1 | e2e/sprint1 | ☑ |
+| CAP-1 | M | 1 | unit/item, e2e/sprint1 | ☑ |
+| CAP-2 | M | 1 | e2e/sprint1 | ☑ |
+| CAP-3 | M | 1 | unit/item, e2e/sprint1 | ☑ |
+| CAP-4 | M | 1 | e2e/sprint1 | ☑ |
+| CAP-5 | M | 1 | unit/storage (e2e pending Supabase) | ◐ |
+| CAP-6 | M | 1 | e2e/sprint1 | ☑ |
 | CUR-1 | M | 2 | | ☐ |
 | CUR-2 | M | 2 | | ☐ |
 | CUR-3 | M | 2 | | ☐ |
@@ -190,17 +190,17 @@ Status: ☐ not started · ◐ in progress · ☑ done (tests green). The test f
 | SHR-5 | M | 4 | | ☐ |
 | SHR-6 | M | 4 | | ☐ |
 | SHR-7 | M | 4 | | ☐ |
-| UI-1..7 | M | 1 (tokens), all | | ☐ |
-| NFR-1 | M | 5 (+ each sprint at 390 px) | | ☐ |
+| UI-1..7 | M | 1 (tokens), all | e2e/sprint1 [UI-2] | ◐ |
+| NFR-1 | M | 5 (+ each sprint at 390 px) | e2e/sprint1 (360 px) | ◐ |
 | NFR-2 | M | 2, 5 | | ☐ |
 | NFR-3 | M | 5 | | ☐ |
 | NFR-4 | M | 2, 5 | | ☐ |
-| NFR-5 | M | 1 | | ☐ |
-| NFR-6 | M | all, 5 | | ☐ |
-| NFR-7 | M | 1, 4 | | ☐ |
+| NFR-5 | M | 1 | unit/i18n, e2e/sprint1 | ☑ |
+| NFR-6 | M | all, 5 | e2e/sprint1 (XSS) | ◐ |
+| NFR-7 | M | 1, 4 | unit/storage | ◐ |
 | NFR-8 | M | 5 | | ☐ |
-| NFR-9 | M | 1 | | ☐ |
-| NFR-10 | M | all | | ☐ |
+| NFR-9 | M | 1 | deploy.yml (Pages deploy pending remote) | ◐ |
+| NFR-10 | M | all | all | ◐ |
 
 ## 7. Risks
 | Risk | Impact | Mitigation |
