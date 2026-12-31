@@ -22,6 +22,7 @@ Source of truth: `docs/SRS.md` v1.1 (LOCKED). This plan schedules SRS requiremen
 | Validation | `zod` | Schema validation of all stored and imported data (NFR-6). |
 | Unit tests | Vitest + @testing-library/svelte | Fast loop. |
 | E2E tests | Playwright (Chromium + Mobile Chrome emulation; WebKit best-effort) | Multi-context multi-user tests, screenshots. |
+| Accessibility tests | `@axe-core/playwright` (dev only) | NFR-4: automated WCAG 2.1 AA checks (contrast, names, roles) on every view in e2e. |
 | ICS validation in tests | An RFC 5545 checker in the test utils (folding, CRLF, required properties) | ICS-1. |
 
 Any new dependency must be added to this table with a reason (CLAUDE.md rule).
@@ -113,6 +114,8 @@ Runs the ADR-001 revised spike for Option B (placeholder-email signup, RLS isola
 ICS-4 Google Calendar two-way sync via connector; ICS-5 if the hosting allows it; polish. Each needs a CR if it changes v1.0 scope.
 
 ## 5. Testing protocol ("recursive testing")
+**Database tests:** `npx supabase start` (Docker) then `npm run test:db` with `SUPABASE_URL`/`SUPABASE_ANON_KEY` from `npx supabase status -o env`. They verify auth, RLS isolation/sharing/rights and realtime against a real Supabase. Run them whenever `supabase/` or a Supabase adapter changes. `npm run e2e:supabase` runs the whole Playwright suite against the same local stack (the default `npm run e2e` uses the device-local backend); it includes the offline test (CAP-5).
+
 For every requirement, in order:
 1. **Red:** write the test(s) first, named `[REQ-ID] behavior…`. Confirm they fail.
 2. **Green:** implement the minimum to pass.
@@ -137,70 +140,70 @@ Status: ☐ not started · ◐ in progress · ☑ done (tests green). The test f
 
 | REQ | Pri | Sprint | Test file(s) | Status |
 |---|---|---|---|---|
-| AUTH-1 | M | 1 | | ☐ |
-| AUTH-2 | M | 1 | | ☐ |
-| AUTH-3 | M | 1 | | ☐ |
-| AUTH-4 | M | 1 | | ☐ |
-| AUTH-5 | M | 1 | | ☐ |
-| AUTH-6 | M | 1 | | ☐ |
-| AUTH-7 | S | 1 | | ☐ |
-| CAP-1 | M | 1 | | ☐ |
-| CAP-2 | M | 1 | | ☐ |
-| CAP-3 | M | 1 | | ☐ |
-| CAP-4 | M | 1 | | ☐ |
-| CAP-5 | M | 1 | | ☐ |
-| CAP-6 | M | 1 | | ☐ |
-| CUR-1 | M | 2 | | ☐ |
-| CUR-2 | M | 2 | | ☐ |
-| CUR-3 | M | 2 | | ☐ |
-| CUR-4 | S | 2 | | ☐ |
-| CUR-5 | M | 2 | | ☐ |
-| CUR-6 | M | 2 | | ☐ |
-| PRI-1 | M | 2 | | ☐ |
-| PRI-2 | M | 2 | | ☐ |
-| PRI-3 | M | 2 | | ☐ |
-| PRI-4 | M | 2 | | ☐ |
-| PRI-5 | M | 2 | | ☐ |
-| CAT-1 | M | 2 | | ☐ |
-| CAT-2 | M | 2 | | ☐ |
-| CAT-3 | M | 2 | | ☐ |
-| CAT-4 | M | 2 | | ☐ |
-| FLT-1 | M | 2 | | ☐ |
-| FLT-2 | M | 2 | | ☐ |
-| FLT-3 | M | 2 | | ☐ |
-| FLT-4 | S | 2 | | ☐ |
-| SCH-1 | M | 3 | | ☐ |
-| SCH-2 | M | 3 | | ☐ |
-| SCH-3 | M | 3 | | ☐ |
-| SCH-4 | M | 3 | | ☐ |
-| SCH-5 | M | 3 | | ☐ |
-| SCH-6 | M | 3 | | ☐ |
-| SCH-7 | M | 3 | | ☐ |
-| ICS-1 | M | 3 | | ☐ |
-| ICS-2 | M | 3 | | ☐ |
-| ICS-3 | M | 3 | | ☐ |
+| AUTH-1 | M | 1 | unit/auth, e2e/sprint1 | ☑ |
+| AUTH-2 | M | 1 | unit/auth, e2e/sprint1 | ☑ |
+| AUTH-3 | M | 1 | unit/auth, e2e/sprint1 | ☑ |
+| AUTH-4 | M | 1 | unit/auth | ☑ |
+| AUTH-5 | M | 1 | unit/auth, e2e/sprint1 | ☑ |
+| AUTH-6 | M | 1 | unit/i18n, e2e/sprint1 | ☑ |
+| AUTH-7 | S | 1 | e2e/sprint1 | ☑ |
+| CAP-1 | M | 1 | unit/item, e2e/sprint1 | ☑ |
+| CAP-2 | M | 1 | e2e/sprint1 | ☑ |
+| CAP-3 | M | 1 | unit/item, e2e/sprint1 | ☑ |
+| CAP-4 | M | 1 | e2e/sprint1 | ☑ |
+| CAP-5 | M | 1 | unit/storage, e2e/offline (e2e:supabase) | ☑ |
+| CAP-6 | M | 1 | e2e/sprint1 | ☑ |
+| CUR-1 | M | 2 | e2e/sprint2 | ☑ |
+| CUR-2 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| CUR-3 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| CUR-4 | S | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| CUR-5 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| CUR-6 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| PRI-1 | M | 2 | e2e/sprint2 | ☑ |
+| PRI-2 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| PRI-3 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| PRI-4 | M | 2 | unit/item, e2e/sprint2 | ☑ |
+| PRI-5 | M | 2 | e2e/sprint2 (matrix + board) | ☑ |
+| CAT-1 | M | 2 | unit/sprint2-domain, e2e/sprint2 (EN + ES) | ☑ |
+| CAT-2 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| CAT-3 | M | 2 | e2e/sprint2 (panel + sidebar drag) | ☑ |
+| CAT-4 | M | 2 | e2e/sprint2 | ☑ |
+| FLT-1 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| FLT-2 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| FLT-3 | M | 2 | e2e/sprint2 | ☑ |
+| FLT-4 | S | 2 | e2e/sprint2 | ☑ |
+| SCH-1 | M | 3 | unit/sprint3-domain, e2e/sprint3 | ☑ |
+| SCH-2 | M | 3 | unit/sprint3-domain, e2e/sprint3 | ☑ |
+| SCH-3 | M | 3 | unit/sprint3-domain, e2e/sprint3 (toast path; OS notification manual) | ☑ |
+| SCH-4 | M | 3 | e2e/sprint3 | ☑ |
+| SCH-5 | M | 3 | e2e/sprint3 | ☑ |
+| SCH-6 | M | 3 | e2e/sprint3 (mobile) | ☑ |
+| SCH-7 | M | 3 | unit/sprint3-domain, e2e/sprint3 | ☑ |
+| ICS-1 | M | 3 | unit/ics, e2e/sprint3 | ☑ |
+| ICS-2 | M | 3 | unit/ics, e2e/sprint3 | ☑ |
+| ICS-3 | M | 3 | unit/ics | ☑ |
 | ICS-4 | L | M6 | | ☐ |
 | ICS-5 | L | M6 | | ☐ |
-| DAT-1 | M | 3 | | ☐ |
-| DAT-2 | S | 3 | | ☐ |
-| SHR-1 | M | 4 | | ☐ |
-| SHR-2 | M | 4 | | ☐ |
-| SHR-3 | M | 4 | | ☐ |
-| SHR-4 | M | 4 | | ☐ |
-| SHR-5 | M | 4 | | ☐ |
-| SHR-6 | M | 4 | | ☐ |
-| SHR-7 | M | 4 | | ☐ |
-| UI-1..7 | M | 1 (tokens), all | | ☐ |
-| NFR-1 | M | 5 (+ each sprint at 390 px) | | ☐ |
-| NFR-2 | M | 2, 5 | | ☐ |
-| NFR-3 | M | 5 | | ☐ |
-| NFR-4 | M | 2, 5 | | ☐ |
-| NFR-5 | M | 1 | | ☐ |
-| NFR-6 | M | all, 5 | | ☐ |
-| NFR-7 | M | 1, 4 | | ☐ |
-| NFR-8 | M | 5 | | ☐ |
-| NFR-9 | M | 1 | | ☐ |
-| NFR-10 | M | all | | ☐ |
+| DAT-1 | M | 3 | unit/backup, e2e/sprint3 | ☑ |
+| DAT-2 | S | 3 | unit/backup, e2e/sprint3 | ☑ |
+| SHR-1 | M | 4 | unit/sharing, db, e2e/sprint4 | ☑ |
+| SHR-2 | M | 4 | unit/sharing, db, e2e/sprint4 | ☑ |
+| SHR-3 | M | 4 | unit/sharing, db, e2e/sprint4 | ☑ |
+| SHR-4 | M | 4 | unit/sharing, db, e2e/sprint4 | ☑ |
+| SHR-5 | M | 4 | unit/sharing, e2e/sprint4 | ☑ |
+| SHR-6 | M | 4 | unit/sharing (merge), e2e/sprint4 (e2e:supabase) | ☑ |
+| SHR-7 | M | 4 | unit/sharing, db (RLS), e2e/sprint4 | ☑ |
+| UI-1..7 | M | 1 (tokens), all | e2e/hardening (UI-2..7), screenshots per sprint | ☑ |
+| NFR-1 | M | 5 (+ each sprint at 390 px) | e2e/hardening (no h-scroll 360–1920, touch ≥ 40 px) | ☑ |
+| NFR-2 | M | 2, 5 | e2e/sprint2+3 (CDP touch drag, Pixel 7 emulation); real Android device: owner acceptance | ◐ |
+| NFR-3 | M | 5 | e2e/perf (130 KB gz bundle; 1,000 items: views ≤ 400 ms, search 13 ms) | ☑ |
+| NFR-4 | M | 2, 5 | e2e/hardening (axe WCAG 2.1 AA, visible focus), keyboard moves | ☑ |
+| NFR-5 | M | 1 | unit/i18n, e2e/sprint1 | ☑ |
+| NFR-6 | M | all, 5 | e2e/sprint1 (XSS), e2e/platform (secrets + HTML sinks), lint no-at-html | ☑ |
+| NFR-7 | M | 1, 4 | unit/storage (atomic commit, stale refresh), e2e/offline | ☑ |
+| NFR-8 | M | 5 | e2e/platform + full suite in Firefox (npm run e2e:firefox), Edge/Chromium; iOS best-effort (README) | ☑ |
+| NFR-9 | M | 1 | e2e/platform (sub-path + hash routing), deploy.yml | ☑ |
+| NFR-10 | M | all | unit/traceability (every M requirement has a tagged test) | ☑ |
 
 ## 7. Risks
 | Risk | Impact | Mitigation |
