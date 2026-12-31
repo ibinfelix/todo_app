@@ -6,6 +6,10 @@ import { defaultCategories, type Category } from '../domain/category';
 import { applyFilter, todayIso, type Filter } from '../domain/filter';
 import { mergeItems } from '../domain/workflow';
 import { locale, translate } from '../i18n';
+import { complete as completeDomain, dueReminders } from '../domain/schedule';
+import { exportJson, importJson } from '../domain/backup';
+import { writeIcs } from '../ics/writeIcs';
+import { applyImport, type ImportCandidate } from '../ics/readIcs';
 import type { Services } from '../app/services';
 import { SyncedStore, type SyncStatus } from '../storage/SyncedStore';
 
@@ -173,4 +177,89 @@ export function saveView(name: string, f: Filter) {
 }
 export function deleteView(id: string) {
   savedViews.update((v) => v.filter((x) => x.id !== id));
+}
+
+// ---------- Sprint 3: completion, reminders, files ----------
+/** SCH-7 (+SCH-2): complete; recurring items leave a done copy and advance. Undo for 5 s. */
+export async function completeItem(id: string, message: string) {
+  const s = requireStore();
+  const original = s.get(id);
+  if (!original) return;
+  const { done, next } = completeDomain(original);
+  if (next) {
+    await s.putItem(done);
+    await saveItem(next);
+  } else {
+    await saveItem(done);
+  }
+  showToast(message, async () => {
+    if (next) await s.deleteItem(done.id);
+    await s.putItem(original);
+  });
+}
+
+export async function uncompleteItem(id: string) {
+  await updateItem(id, (i) => ({ ...i, stage: i.schedule ? 'scheduled' : 'task', completedAt: null }));
+}
+
+/** SCH-3: in-app reminder loop. Browser notification when allowed, toast otherwise. */
+const firedReminders = new Set<string>(JSON.parse(globalThis.sessionStorage?.getItem('todo-matrix:fired') ?? '[]') as string[]);
+let reminderTimer: ReturnType<typeof setInterval> | null = null;
+export function startReminderLoop(label: (title: string) => string) {
+  if (reminderTimer) return;
+  const tick = () => {
+    for (const r of dueReminders(get(items), new Date(), firedReminders)) {
+      firedReminders.add(r.key);
+      const text = label(r.item.title);
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification(text);
+      else showToast(text, undefined, 10_000);
+    }
+    globalThis.sessionStorage?.setItem('todo-matrix:fired', JSON.stringify([...firedReminders]));
+  };
+  tick();
+  reminderTimer = setInterval(tick, 30_000);
+}
+export async function askNotificationPermission() {
+  if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+    try { await Notification.requestPermission(); } catch { /* toast fallback */ }
+  }
+}
+
+/** Offer a generated file to the viewer. */
+export function download(filename: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function exportIcs(list: Item[], filename: string) {
+  const cats = get(categories);
+  download(filename, writeIcs(list, { categoryName: (i) => cats.find((c) => c.id === i.categoryId)?.name }), 'text/calendar');
+}
+
+/** ICS-2: apply parsed candidates (upsert by UID). */
+export async function importIcs(candidates: ImportCandidate[], categoryId: string | null) {
+  const s = get(session);
+  if (!s) return { created: 0, updated: 0 };
+  const res = applyImport(candidates, get(items), { ownerId: s.userId, categoryId });
+  for (const i of [...res.updated, ...res.created]) await saveItem(i);
+  return { created: res.created.length, updated: res.updated.length };
+}
+
+export function exportBackup() {
+  const s = get(session);
+  if (!s) return;
+  download(`todo-matrix-${todayIso()}.json`, exportJson({ userId: s.userId, items: get(items), categories: get(categories) }), 'application/json');
+}
+export async function importBackup(text: string) {
+  const s = get(session);
+  if (!s) return 0;
+  const existingIds = new Set([...get(items).map((i) => i.id), ...get(categories).map((c) => c.id)]);
+  const data = importJson(text, { userId: s.userId, existingIds });
+  for (const c of data.categories) await requireStore().put('categories', c);
+  for (const i of data.items) await requireStore().putItem(i);
+  return data.items.length + data.categories.length;
 }

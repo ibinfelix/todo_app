@@ -1,11 +1,11 @@
 <script lang="ts">
   import { t, type MessageKey } from './i18n';
-  import { ready, session, items } from './stores/app';
+  import { ready, session, items, startReminderLoop } from './stores/app';
   import { route, href, type Route } from './stores/router';
   import Login from './ui/views/Login.svelte';
   import Inbox from './ui/views/Inbox.svelte';
   import Settings from './ui/views/Settings.svelte';
-  import Placeholder from './ui/views/Placeholder.svelte';
+  import Calendar from './ui/views/Calendar.svelte';
   import ListView from './ui/views/ListView.svelte';
   import Board from './ui/views/Board.svelte';
   import Matrix from './ui/views/Matrix.svelte';
@@ -40,6 +40,9 @@
   let selectedId = $state<string | null>(null);
   const selected = $derived(selectedId ? $items.find((i) => i.id === selectedId) ?? null : null);
   const open = (id: string) => (selectedId = id);
+  $effect(() => {
+    if ($session) startReminderLoop((title) => $t('sch.reminderFired', { title }));
+  });
 </script>
 
 {#if !$ready}
@@ -66,7 +69,7 @@
       </div>
     </nav>
 
-    <main class={['main', { wide: $route === 'board' || $route === 'matrix' }]}>
+    <main class={['main', { wide: $route === 'board' || $route === 'matrix' || $route === 'calendar' }]}>
       <div class="mobile-sync"><SyncIndicator /></div>
       {#if $route === 'inbox'}
         <Inbox onopen={open} />
@@ -81,7 +84,7 @@
       {:else if $route === 'settings'}
         <Settings />
       {:else}
-        <Placeholder title="nav.calendar" />
+        <Calendar onopen={open} />
       {/if}
     </main>
 

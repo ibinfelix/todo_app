@@ -2,7 +2,7 @@
   import type { Filter } from '../../domain/filter';
   import { STAGES, type Priority, type Quadrant, type Stage } from '../../domain/item';
   import { t } from '../../i18n';
-  import { filter, categories, saveView } from '../../stores/app';
+  import { filter, categories, saveView, filteredItems, exportIcs } from '../../stores/app';
 
   // FLT-2: combined filters (AND) shown as removable chips; FLT-4: save as view.
   const f = $derived($filter.f);
@@ -85,6 +85,7 @@
         <button class="chip" onclick={c.remove} aria-label={$t('filter.remove', { name: c.name })}>{c.name} ✕</button>
       {/each}
       <button class="btn btn-ghost" onclick={() => filter.set({ f: {}, label: null })}>{$t('filter.clear')}</button>
+      <button class="btn btn-ghost" onclick={() => exportIcs($filteredItems, `${$filter.label ?? 'view'}.ics`)}>{$t('ics.exportView')}</button>
       {#if saving}
         <form onsubmit={submitSave} class="save">
           <input class="input" bind:value={viewName} placeholder={$t('filter.saveName')} aria-label={$t('filter.saveName')} />

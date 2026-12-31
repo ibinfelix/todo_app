@@ -171,20 +171,20 @@ Status: ☐ not started · ◐ in progress · ☑ done (tests green). The test f
 | FLT-2 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
 | FLT-3 | M | 2 | e2e/sprint2 | ☑ |
 | FLT-4 | S | 2 | e2e/sprint2 | ☑ |
-| SCH-1 | M | 3 | | ☐ |
-| SCH-2 | M | 3 | | ☐ |
-| SCH-3 | M | 3 | | ☐ |
-| SCH-4 | M | 3 | | ☐ |
-| SCH-5 | M | 3 | | ☐ |
-| SCH-6 | M | 3 | | ☐ |
-| SCH-7 | M | 3 | | ☐ |
-| ICS-1 | M | 3 | | ☐ |
-| ICS-2 | M | 3 | | ☐ |
-| ICS-3 | M | 3 | | ☐ |
+| SCH-1 | M | 3 | unit/sprint3-domain, e2e/sprint3 | ☑ |
+| SCH-2 | M | 3 | unit/sprint3-domain, e2e/sprint3 | ☑ |
+| SCH-3 | M | 3 | unit/sprint3-domain, e2e/sprint3 (toast path; OS notification manual) | ☑ |
+| SCH-4 | M | 3 | e2e/sprint3 | ☑ |
+| SCH-5 | M | 3 | e2e/sprint3 | ☑ |
+| SCH-6 | M | 3 | e2e/sprint3 (mobile) | ☑ |
+| SCH-7 | M | 3 | unit/sprint3-domain, e2e/sprint3 | ☑ |
+| ICS-1 | M | 3 | unit/ics, e2e/sprint3 | ☑ |
+| ICS-2 | M | 3 | unit/ics, e2e/sprint3 | ☑ |
+| ICS-3 | M | 3 | unit/ics | ☑ |
 | ICS-4 | L | M6 | | ☐ |
 | ICS-5 | L | M6 | | ☐ |
-| DAT-1 | M | 3 | | ☐ |
-| DAT-2 | S | 3 | | ☐ |
+| DAT-1 | M | 3 | unit/backup, e2e/sprint3 (shares added in Sprint 4) | ◐ |
+| DAT-2 | S | 3 | unit/backup, e2e/sprint3 | ☑ |
 | SHR-1 | M | 4 | | ☐ |
 | SHR-2 | M | 4 | | ☐ |
 | SHR-3 | M | 4 | | ☐ |

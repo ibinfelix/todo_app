@@ -2,6 +2,7 @@
   import { AuthError } from '../../auth/AuthProvider';
   import { t, locale, LOCALES, type MessageKey } from '../../i18n';
   import { session, logOut, changePassword } from '../../stores/app';
+  import DataTools from '../components/DataTools.svelte';
 
   let current = $state('');
   let next = $state('');
@@ -38,6 +39,8 @@
     <button class="btn" type="submit">{$t('common.save')}</button>
     {#if msg}<p class="muted" role="status">{$t(msg)}</p>{/if}
   </form>
+
+  <DataTools />
 
   <button class="btn" onclick={logOut}>{$t('auth.logout')}</button>
 </section>

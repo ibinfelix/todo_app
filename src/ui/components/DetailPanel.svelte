@@ -9,7 +9,8 @@
   import { quadrantOf, type Quadrant } from '../../domain/item';
   import { promote, setStage, archive, moveToQuadrant } from '../../domain/workflow';
   import { t } from '../../i18n';
-  import { saveItem, discardItem, categories, session } from '../../stores/app';
+  import { saveItem, discardItem, categories, session, completeItem, uncompleteItem, exportIcs } from '../../stores/app';
+  import ScheduleEditor from './ScheduleEditor.svelte';
 
   let { item, onclose }: { item: Item; onclose: () => void } = $props();
 
@@ -56,6 +57,10 @@
     timer = null;
     await discardItem(draft.id, $t('item.discarded'));
     onclose();
+  }
+  async function markComplete() {
+    flushSave();
+    await completeItem(draft.id, $t('item.completed'));
   }
   function setQuadrant(v: string) {
     update(moveToQuadrant(draft, v ? (v as Quadrant) : null));
@@ -112,8 +117,16 @@
     </label>
   </div>
 
+  <ScheduleEditor item={draft} onchange={update} />
+
   <div class="actions">
     <span class="muted">{$t('item.stage')}: {$t(`stage.${draft.stage}`)}</span>
+    {#if draft.stage === 'done'}
+      <button class="btn" onclick={() => { flushSave(); void uncompleteItem(draft.id); }}>{$t('item.reopen')}</button>
+    {:else if draft.stage !== 'archived'}
+      <button class="btn" onclick={markComplete}>{$t('item.complete')}</button>
+    {/if}
+    <button class="btn btn-ghost" onclick={() => exportIcs([$state.snapshot(draft) as Item], `${draft.title.slice(0, 40)}.ics`)}>{$t('ics.export')}</button>
     {#if draft.stage === 'idea'}
       <button class="btn" onclick={() => update(setStage(draft, 'curated'))}>{$t('item.markCurated')}</button>
     {/if}
