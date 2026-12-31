@@ -189,5 +189,21 @@
   "data.import": "Restore backup (.json)",
   "data.imported": "Restored {n} records",
   "data.error": "That backup file is not valid",
-  "calendar.title": "Calendar"
+  "calendar.title": "Calendar",
+  "shr.title": "Sharing",
+  "shr.owner": "Owner: @{name}",
+  "shr.members": "Members",
+  "shr.none": "Not shared",
+  "shr.invite": "Invite",
+  "shr.username": "Username to invite",
+  "shr.revoke": "Remove @{name}",
+  "shr.viaList": "@{name} (via list)",
+  "shr.invited": "@{name} can now edit this",
+  "shr.err.unknown_user": "No user with that username",
+  "shr.err.self": "That is the owner",
+  "shr.err.already_member": "Already a member",
+  "shr.err.not_owner": "Only the owner can do that",
+  "shr.err.forbidden": "You no longer have access",
+  "shr.updatedBy": "Updated by @{name}",
+  "shr.shareList": "Share list"
 }

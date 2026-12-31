@@ -5,12 +5,14 @@
   import { href } from '../../stores/router';
   import ViewsNav from '../components/ViewsNav.svelte';
   import Dot from '../components/Dot.svelte';
+  import SharePanel from '../components/SharePanel.svelte';
 
   // CAT-2: create, rename, recolor (palette), archive. Mobile also gets quick views here (UI-6).
   let newName = $state('');
   let newColor = $state<string>(CATEGORY_COLORS[5]);
   let editing = $state<string | null>(null);
   let editName = $state('');
+  let sharing = $state<string | null>(null);
 
   const mine = $derived($categories.filter((c) => c.ownerId === $session?.userId));
   const active = $derived(mine.filter((c) => !c.archived));
@@ -49,6 +51,10 @@
         </select>
         <button class="btn btn-ghost" onclick={() => { editing = c.id; editName = c.name; }}>{$t('cat.rename')}</button>
         <button class="btn btn-ghost" onclick={() => saveCategory(archiveCategory(c))} aria-label="{$t('cat.archive')}: {c.name}">{$t('item.archive')}</button>
+        <button class="btn btn-ghost" aria-expanded={sharing === c.id} aria-label="{$t('shr.shareList')}: {c.name}" onclick={() => (sharing = sharing === c.id ? null : c.id)}>
+          {$t('shr.shareList')}{c.memberIds.length ? ` · ${c.memberIds.length}` : ''}
+        </button>
+        {#if sharing === c.id}<div class="panel"><SharePanel targetType="category" target={c} /></div>{/if}
       </li>
     {/each}
   </ul>
@@ -84,7 +90,8 @@
 <style>
   .view { display: flex; flex-direction: column; gap: calc(var(--space) * 2); }
   .cats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-  .cats li { display: flex; align-items: center; gap: var(--space); min-height: var(--tap); }
+  .cats li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space); min-height: var(--tap); }
+  .panel { flex: 1 0 100%; padding: var(--space); border: 1px solid var(--border); border-radius: var(--radius); }
   .grow { flex: 1; min-width: 0; }
   .color { width: 64px; flex: none; }
   .new { display: flex; flex-wrap: wrap; gap: var(--space); align-items: center; }

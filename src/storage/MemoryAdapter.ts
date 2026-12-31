@@ -1,11 +1,10 @@
-import { canSee, NetworkError, type Collections, type Doc, type Kind, type RemoteStorage } from './Storage';
-
-export { canSee };
+import { KINDS, NetworkError, type Collections, type Kind, type RemoteStorage } from './Storage';
+import { assertDelete, assertPut, visible, type Snapshot } from './localRules';
 
 /** Shared in-memory "server" with row visibility like the production RLS policies. */
 export class MemoryBackend {
   offline = false;
-  private data: Record<Kind, Map<string, Doc>> = { items: new Map(), categories: new Map() };
+  private data: Record<Kind, Map<string, { id: string }>> = { items: new Map(), categories: new Map(), shares: new Map() };
   private listeners = new Set<() => void>();
 
   guard() {
@@ -14,13 +13,10 @@ export class MemoryBackend {
   async allItems() {
     return [...this.data.items.values()] as Collections['items'][];
   }
-  all(kind: Kind) {
-    return [...this.data[kind].values()];
+  snapshot(): Snapshot {
+    return Object.fromEntries(KINDS.map((k) => [k, [...this.data[k].values()]])) as Snapshot;
   }
-  get(kind: Kind, id: string) {
-    return this.data[kind].get(id);
-  }
-  set(kind: Kind, doc: Doc) {
+  set(kind: Kind, doc: { id: string }) {
     this.data[kind].set(doc.id, structuredClone(doc));
     this.emit();
   }
@@ -42,20 +38,16 @@ export class MemoryAdapter implements RemoteStorage {
 
   async list<K extends Kind>(kind: K) {
     this.backend.guard();
-    return this.backend.all(kind).filter((d) => canSee(d, this.userId)).map((d) => structuredClone(d)) as Collections[K][];
+    return visible(kind, this.backend.snapshot(), this.userId).map((d) => structuredClone(d));
   }
   async put<K extends Kind>(kind: K, doc: Collections[K]) {
     this.backend.guard();
-    const existing = this.backend.get(kind, doc.id);
-    if (existing ? !canSee(existing, this.userId) : doc.ownerId !== this.userId) throw new Error('forbidden');
+    assertPut(kind, doc, this.backend.snapshot(), this.userId);
     this.backend.set(kind, doc);
   }
   async delete(kind: Kind, id: string) {
     this.backend.guard();
-    const existing = this.backend.get(kind, id);
-    if (!existing) return;
-    if (existing.ownerId !== this.userId) throw new Error('forbidden');
-    this.backend.remove(kind, id);
+    if (assertDelete(kind, id, this.backend.snapshot(), this.userId)) this.backend.remove(kind, id);
   }
   subscribe(onChange: () => void) {
     const off = this.backend.on(onChange);

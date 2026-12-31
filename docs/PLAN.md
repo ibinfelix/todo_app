@@ -183,15 +183,15 @@ Status: ☐ not started · ◐ in progress · ☑ done (tests green). The test f
 | ICS-3 | M | 3 | unit/ics | ☑ |
 | ICS-4 | L | M6 | | ☐ |
 | ICS-5 | L | M6 | | ☐ |
-| DAT-1 | M | 3 | unit/backup, e2e/sprint3 (shares added in Sprint 4) | ◐ |
+| DAT-1 | M | 3 | unit/backup, e2e/sprint3 | ☑ |
 | DAT-2 | S | 3 | unit/backup, e2e/sprint3 | ☑ |
-| SHR-1 | M | 4 | | ☐ |
-| SHR-2 | M | 4 | | ☐ |
-| SHR-3 | M | 4 | | ☐ |
-| SHR-4 | M | 4 | | ☐ |
-| SHR-5 | M | 4 | | ☐ |
-| SHR-6 | M | 4 | | ☐ |
-| SHR-7 | M | 4 | | ☐ |
+| SHR-1 | M | 4 | unit/sharing, db, e2e/sprint4 | ☑ |
+| SHR-2 | M | 4 | unit/sharing, db, e2e/sprint4 | ☑ |
+| SHR-3 | M | 4 | unit/sharing, db, e2e/sprint4 | ☑ |
+| SHR-4 | M | 4 | unit/sharing, db, e2e/sprint4 | ☑ |
+| SHR-5 | M | 4 | unit/sharing, e2e/sprint4 | ☑ |
+| SHR-6 | M | 4 | unit/sharing (merge), e2e/sprint4 (e2e:supabase) | ☑ |
+| SHR-7 | M | 4 | unit/sharing, db (RLS), e2e/sprint4 | ☑ |
 | UI-1..7 | M | 1 (tokens), all | e2e/sprint1+2 [UI-2] matrix/board/lists | ◐ |
 | NFR-1 | M | 5 (+ each sprint at 390 px) | e2e/sprint1 (360 px) | ◐ |
 | NFR-2 | M | 2, 5 | e2e/sprint2 (CDP touch drag; real device pending) | ◐ |

@@ -9,8 +9,11 @@
   import { quadrantOf, type Quadrant } from '../../domain/item';
   import { promote, setStage, archive, moveToQuadrant } from '../../domain/workflow';
   import { t } from '../../i18n';
-  import { saveItem, discardItem, categories, session, completeItem, uncompleteItem, exportIcs } from '../../stores/app';
+  import { saveItem, discardItem, categories, session, completeItem, uncompleteItem, exportIcs, usernames, showToast } from '../../stores/app';
+  import { mergeChecklist, SharingError } from '../../domain/sharing';
+  import type { MessageKey } from '../../i18n';
   import ScheduleEditor from './ScheduleEditor.svelte';
+  import SharePanel from './SharePanel.svelte';
 
   let { item, onclose }: { item: Item; onclose: () => void } = $props();
 
@@ -19,17 +22,28 @@
   let draft: Item = $state(structuredClone(item));
   // svelte-ignore state_referenced_locally
   let loadedId = $state(item.id);
+  // The version the local edits started from: base of the checklist merge (SHR-6).
+  // svelte-ignore state_referenced_locally
+  let base: Item = structuredClone(item);
   let timer: ReturnType<typeof setTimeout> | null = null;
   let newEntry = $state('');
+  let updatedBy = $state<string | null>(null);
 
   $effect(() => {
     if (item.id !== loadedId) {
       flushSave();
       draft = structuredClone(item);
+      base = structuredClone(item);
       loadedId = item.id;
-    } else if (!timer && item.updatedAt !== draft.updatedAt) {
-      // Changed elsewhere (drag on a board, another device): adopt it when no local edit is pending.
-      draft = structuredClone(item);
+      updatedBy = null;
+    } else if (item.updatedAt !== base.updatedAt) {
+      // SHR-6: someone else changed it while it is open: say so.
+      if (item.updatedBy && item.updatedBy !== $session?.userId) updatedBy = item.updatedBy;
+      if (!timer) {
+        // No local edit pending: adopt it.
+        draft = structuredClone(item);
+        base = structuredClone(item);
+      }
     }
   });
 
@@ -42,7 +56,14 @@
     timer = null;
     const title = draft.title.trim();
     if (!title) return; // never save an untitled item
-    void saveItem({ ...$state.snapshot(draft), title });
+    const local = $state.snapshot(draft) as Item;
+    // Last write wins per item, but checklist entries merge by id (SHR-6).
+    const checklist = mergeChecklist(base.checklist, local.checklist, item.checklist);
+    const next = { ...local, title, checklist };
+    base = structuredClone(next);
+    saveItem(next).catch((e: unknown) => {
+      showToast($t(e instanceof SharingError ? (`shr.err.${e.code}` as MessageKey) : 'auth.err.network'));
+    });
   }
   function update(next: Item) {
     draft = next;
@@ -118,6 +139,10 @@
   </div>
 
   <ScheduleEditor item={draft} onchange={update} />
+
+  {#if updatedBy}<p class="muted note" role="status" data-testid="updated-by">{$t('shr.updatedBy', { name: $usernames[updatedBy] ?? '…' })}</p>{/if}
+
+  <SharePanel targetType="item" target={item} />
 
   <div class="actions">
     <span class="muted">{$t('item.stage')}: {$t(`stage.${draft.stage}`)}</span>

@@ -12,10 +12,14 @@ import { writeIcs } from '../ics/writeIcs';
 import { applyImport, type ImportCandidate } from '../ics/readIcs';
 import type { Services } from '../app/services';
 import { SyncedStore, type SyncStatus } from '../storage/SyncedStore';
+import { assertOwner, checkWrite, createShare, withMembers, type Share } from '../domain/sharing';
 
 export const session = writable<Session | null>(null);
 export const items = writable<Item[]>([]);
 export const categories = writable<Category[]>([]);
+export const shares = writable<Share[]>([]);
+/** id -> username for owners and members shown in the UI (SHR-5). */
+export const usernames = writable<Record<string, string>>({});
 export const sync = writable<{ status: SyncStatus; pending: number }>({ status: 'online', pending: 0 });
 export const ready = writable(false);
 
@@ -40,8 +44,11 @@ async function openStore(s: Session) {
   store = new SyncedStore(services.remoteFor(s), { dbName: 'todo-matrix-cache', userId: s.userId });
   const publish = () => {
     if (!store) return;
-    items.set(store.items());
-    categories.set(store.categories());
+    const derivedDocs = withMembers(store.items(), store.categories(), store.shares());
+    items.set(derivedDocs.items);
+    categories.set(derivedDocs.categories);
+    shares.set(store.shares());
+    void resolveUsernames([...derivedDocs.items, ...derivedDocs.categories].flatMap((d) => [d.ownerId, ...d.memberIds]));
     sync.set({ status: store.status, pending: store.pendingCount() });
   };
   offStore = store.onChange(publish);
@@ -64,6 +71,19 @@ function closeStore() {
   store = null;
   items.set([]);
   categories.set([]);
+  shares.set([]);
+}
+
+async function resolveUsernames(ids: string[]) {
+  const known = get(usernames);
+  const missing = [...new Set(ids)].filter((id) => !(id in known));
+  if (!missing.length) return;
+  try {
+    const found = await services.auth.usernames(missing);
+    usernames.update((u) => ({ ...u, ...found }));
+  } catch {
+    /* offline: names appear once the connection returns */
+  }
 }
 
 export async function signUp(username: string, password: string) {
@@ -97,13 +117,19 @@ export async function capture(title: string) {
   await requireStore().putItem(createIdea({ ownerId: s.userId, title }));
 }
 
-/** Saves an edited item (stamps updatedAt/updatedBy). */
+/** Saves an edited item (stamps updatedAt/updatedBy). Sharing rights are checked here (SHR-3). */
 export async function saveItem(item: Item) {
   const s = get(session);
-  await requireStore().putItem({ ...item, updatedAt: new Date().toISOString(), updatedBy: s?.userId ?? null });
+  const st = requireStore();
+  if (s) checkWrite('items', item, st.get(item.id), s.userId, { shares: st.shares(), categories: st.categories(), items: st.items() });
+  await st.putItem({ ...item, updatedAt: new Date().toISOString(), updatedBy: s?.userId ?? null });
 }
 
+/** SHR-3: only the owner deletes. */
 export async function removeItem(id: string) {
+  const s = get(session);
+  const existing = store?.get(id);
+  if (s && existing) assertOwner(existing, s.userId);
   await requireStore().deleteItem(id);
 }
 
@@ -112,6 +138,8 @@ export function getItem(id: string) {
 }
 
 export async function saveCategory(c: Category) {
+  const s = get(session);
+  if (s) assertOwner(c, s.userId);
   await requireStore().put('categories', { ...c, updatedAt: new Date().toISOString() });
 }
 
@@ -185,7 +213,10 @@ export async function completeItem(id: string, message: string) {
   const s = requireStore();
   const original = s.get(id);
   if (!original) return;
-  const { done, next } = completeDomain(original);
+  const { done: history, next } = completeDomain(original);
+  // A member's history copy is theirs (the database only accepts own inserts).
+  const me = get(session)?.userId;
+  const done = next && me && me !== original.ownerId ? { ...history, ownerId: me, categoryId: null } : history;
   if (next) {
     await s.putItem(done);
     await saveItem(next);
@@ -252,7 +283,7 @@ export async function importIcs(candidates: ImportCandidate[], categoryId: strin
 export function exportBackup() {
   const s = get(session);
   if (!s) return;
-  download(`todo-matrix-${todayIso()}.json`, exportJson({ userId: s.userId, items: get(items), categories: get(categories) }), 'application/json');
+  download(`todo-matrix-${todayIso()}.json`, exportJson({ userId: s.userId, items: get(items), categories: get(categories), shares: get(shares) }), 'application/json');
 }
 export async function importBackup(text: string) {
   const s = get(session);
@@ -261,5 +292,30 @@ export async function importBackup(text: string) {
   const data = importJson(text, { userId: s.userId, existingIds });
   for (const c of data.categories) await requireStore().put('categories', c);
   for (const i of data.items) await requireStore().putItem(i);
+  for (const sh of data.shares) await requireStore().put('shares', sh);
   return data.items.length + data.categories.length;
+}
+
+// ---------- Sprint 4: sharing (SHR-1..4) ----------
+/** Invite a user by exact username to an item or a category. Throws SharingError codes. */
+export async function invite(targetType: Share['targetType'], targetId: string, username: string) {
+  const s = get(session);
+  const st = requireStore();
+  if (!s) return;
+  const target = targetType === 'item' ? st.get(targetId) : st.categories().find((c) => c.id === targetId);
+  if (!target) return;
+  const inviteeId = await services.auth.findUserId(username.trim());
+  const share = createShare({ targetType, target, actorId: s.userId, inviteeId, existing: st.shares() });
+  await st.put('shares', share);
+}
+
+/** SHR-4: the owner removes a member. */
+export async function revoke(shareId: string) {
+  const s = get(session);
+  const st = requireStore();
+  const share = st.shares().find((x) => x.id === shareId);
+  if (!s || !share) return;
+  const target = share.targetType === 'item' ? st.get(share.targetId) : st.categories().find((c) => c.id === share.targetId);
+  if (target) assertOwner(target, s.userId);
+  await st.delete('shares', shareId);
 }

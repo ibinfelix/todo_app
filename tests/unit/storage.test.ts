@@ -70,7 +70,7 @@ describe('[C-5] IndexedDB local server adapter', () => {
     await a.put('items', createIdea({ ownerId: 'u1', title: 'kept' }));
     expect((await new IndexedDBAdapter('u1', name).list('items')).map((i) => i.title)).toEqual(['kept']);
     expect(await new IndexedDBAdapter('u2', name).list('items')).toEqual([]);
-    await expect(new IndexedDBAdapter('u2', name).put('items', createIdea({ ownerId: 'u1', title: 'spoof' }))).rejects.toThrow('forbidden');
+    await expect(new IndexedDBAdapter('u2', name).put('items', createIdea({ ownerId: 'u1', title: 'spoof' }))).rejects.toThrow(/forbidden|not_owner/);
   });
 });
 
@@ -83,10 +83,10 @@ describe('[CAT-2][CAP-5] categories sync through the same offline store', () => 
     backend.offline = true;
     for (const c of defaultCategories('u1')) await store.put('categories', c);
     expect(store.categories().map((c) => c.name)).toEqual(['Adhoc', 'Work', 'Personal', 'Chores', 'Wishlist']);
-    expect(backend.all('categories')).toHaveLength(0);
+    expect(backend.snapshot().categories).toHaveLength(0);
     backend.offline = false;
     await store.flush();
-    expect(backend.all('categories')).toHaveLength(5);
+    expect(backend.snapshot().categories).toHaveLength(5);
   });
 });
 

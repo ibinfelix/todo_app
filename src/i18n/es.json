@@ -189,5 +189,21 @@
   "data.import": "Restaurar copia (.json)",
   "data.imported": "Restaurados {n} registros",
   "data.error": "Ese archivo de copia no es válido",
-  "calendar.title": "Calendario"
+  "calendar.title": "Calendario",
+  "shr.title": "Compartir",
+  "shr.owner": "Propietario: @{name}",
+  "shr.members": "Miembros",
+  "shr.none": "Sin compartir",
+  "shr.invite": "Invitar",
+  "shr.username": "Usuario a invitar",
+  "shr.revoke": "Quitar a @{name}",
+  "shr.viaList": "@{name} (vía lista)",
+  "shr.invited": "@{name} ya puede editar esto",
+  "shr.err.unknown_user": "No existe ese usuario",
+  "shr.err.self": "Esa persona es la propietaria",
+  "shr.err.already_member": "Ya es miembro",
+  "shr.err.not_owner": "Solo la persona propietaria puede hacerlo",
+  "shr.err.forbidden": "Ya no tienes acceso",
+  "shr.updatedBy": "Actualizado por @{name}",
+  "shr.shareList": "Compartir lista"
 }

@@ -108,6 +108,18 @@ run('Supabase backend (ADR-001 B)', () => {
     await expect(b.store.put('items', { ...item, categoryId: other })).rejects.toThrow();
   });
 
+  it('[SHR-1] shares round-trip through the adapter; only the target owner can create them', async () => {
+    const item = createIdea({ ownerId: a.s.userId, title: 'via adapter' });
+    await a.store.put('items', item);
+    const s = { id: crypto.randomUUID(), targetType: 'item' as const, targetId: item.id, inviterId: a.s.userId, inviteeId: b.s.userId, createdAt: new Date().toISOString() };
+    await a.store.put('shares', s);
+    expect((await b.store.list('shares')).find((x) => x.id === s.id)).toMatchObject({ targetType: 'item', targetId: item.id, inviteeId: b.s.userId });
+    const forged = { ...s, id: crypto.randomUUID(), inviterId: b.s.userId, inviteeId: a.s.userId };
+    await expect(b.store.put('shares', forged)).rejects.toThrow();
+    await a.store.delete('shares', s.id);
+    expect((await b.store.list('items')).map((i) => i.id)).not.toContain(item.id);
+  });
+
   it('[SHR-4][SHR-6] realtime delivers a member-visible change', async () => {
     const item = createIdea({ ownerId: a.s.userId, title: 'live' });
     await a.store.put('items', item);

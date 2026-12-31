@@ -2,12 +2,13 @@ import { openDB, type IDBPDatabase } from 'idb';
 import type { z } from 'zod';
 import { ItemSchema, type Item } from '../domain/item';
 import { CategorySchema, type Category } from '../domain/category';
+import { ShareSchema, type Share } from '../domain/sharing';
 import { KINDS, type Collections, type Kind, type RemoteStorage } from './Storage';
 
 type Op = { kind: Kind; op: 'put'; doc: Collections[Kind] } | { kind: Kind; op: 'delete'; id: string };
 export type SyncStatus = 'online' | 'offline';
 
-const SCHEMAS: { [K in Kind]: z.ZodType<Collections[K]> } = { items: ItemSchema, categories: CategorySchema };
+const SCHEMAS: { [K in Kind]: z.ZodType<Collections[K]> } = { items: ItemSchema, categories: CategorySchema, shares: ShareSchema };
 
 /**
  * Offline-first store (CAP-5, NFR-7): every change is applied to the local
@@ -15,7 +16,7 @@ const SCHEMAS: { [K in Kind]: z.ZodType<Collections[K]> } = { items: ItemSchema,
  */
 export class SyncedStore {
   private db!: IDBPDatabase;
-  private maps: { [K in Kind]: Map<string, Collections[K]> } = { items: new Map(), categories: new Map() };
+  private maps: { [K in Kind]: Map<string, Collections[K]> } = { items: new Map(), categories: new Map(), shares: new Map() };
   private outbox: { key: number; op: Op }[] = [];
   private listeners = new Set<() => void>();
   private flushing: Promise<void> | null = null;
@@ -28,7 +29,7 @@ export class SyncedStore {
   constructor(private remote: RemoteStorage, private opts: { dbName: string; userId: string }) {}
 
   async init() {
-    this.db = await openDB(`${this.opts.dbName}:${this.opts.userId}`, 2, {
+    this.db = await openDB(`${this.opts.dbName}:${this.opts.userId}`, 3, {
       upgrade(db) {
         for (const k of KINDS) if (!db.objectStoreNames.contains(k)) db.createObjectStore(k, { keyPath: 'id' });
         if (!db.objectStoreNames.contains('outbox')) db.createObjectStore('outbox', { autoIncrement: true });
@@ -64,6 +65,9 @@ export class SyncedStore {
   }
   categories(): Category[] {
     return [...this.maps.categories.values()].sort((a, b) => a.order - b.order);
+  }
+  shares(): Share[] {
+    return [...this.maps.shares.values()];
   }
   get(id: string) {
     return this.maps.items.get(id);
@@ -159,7 +163,8 @@ export class SyncedStore {
     const startedAt = this.localVersion;
     const fetched: { [K in Kind]?: unknown[] } = {};
     try {
-      for (const k of KINDS) fetched[k] = await this.remote.list(k);
+      const lists = await Promise.all(KINDS.map((k) => this.remote.list(k)));
+      KINDS.forEach((k, i) => (fetched[k] = lists[i]));
     } catch (e) {
       if (isNetwork(e)) return this.setStatus('offline');
       throw e;

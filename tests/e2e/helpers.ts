@@ -9,7 +9,7 @@ export async function signUp(page: Page, username = uniqueUser(), password = 'pa
   await page.getByLabel(/username|usuario/i).fill(username);
   await page.getByLabel(/^password|contraseña/i).fill(password);
   await page.getByRole('button', { name: /^create account$|^crear cuenta$/i }).click();
-  await expect(page.getByRole('heading', { name: /inbox|bandeja/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /inbox|bandeja/i })).toBeVisible({ timeout: 10_000 }); // network-bound
   return { username, password };
 }
 
@@ -109,4 +109,19 @@ export async function settle(page: Page) {
       }),
     )
     .toBe(0);
+}
+
+export async function logIn(page: Page, username: string, password = 'password123') {
+  await page.goto('./');
+  await page.getByLabel(/username|usuario/i).fill(username);
+  await page.getByLabel(/^password|contraseña/i).fill(password);
+  await page.getByRole('button', { name: /^log in$|^entrar$/i }).click();
+  await expect(page.getByRole('heading', { name: /inbox|bandeja/i })).toBeVisible({ timeout: 10_000 }); // network-bound
+}
+
+export async function logOut(page: Page) {
+  await settle(page);
+  await go(page, 'settings');
+  await page.getByRole('button', { name: /log out|salir/i }).click();
+  await expect(page.getByRole('button', { name: /^log in$|^entrar$/i })).toBeVisible();
 }
