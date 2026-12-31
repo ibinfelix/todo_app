@@ -2,11 +2,13 @@ import { writable, derived, get } from 'svelte/store';
 import type { Session } from '../auth/AuthProvider';
 import { AuthError } from '../auth/AuthProvider';
 import { createIdea, type Item } from '../domain/item';
+import { defaultCategories, type Category } from '../domain/category';
 import type { Services } from '../app/services';
 import { SyncedStore, type SyncStatus } from '../storage/SyncedStore';
 
 export const session = writable<Session | null>(null);
 export const items = writable<Item[]>([]);
+export const categories = writable<Category[]>([]);
 export const sync = writable<{ status: SyncStatus; pending: number }>({ status: 'online', pending: 0 });
 export const ready = writable(false);
 
@@ -32,11 +34,20 @@ async function openStore(s: Session) {
   const publish = () => {
     if (!store) return;
     items.set(store.items());
+    categories.set(store.categories());
     sync.set({ status: store.status, pending: store.pendingCount() });
   };
   offStore = store.onChange(publish);
   await store.init();
   publish();
+  await seedDefaults(s);
+}
+
+/** CAT-1: seed default categories only after the server confirmed there are none. */
+async function seedDefaults(s: Session) {
+  if (!store || store.status !== 'online' || store.pendingCount() > 0) return;
+  if (store.categories().some((c) => c.ownerId === s.userId)) return;
+  for (const c of defaultCategories(s.userId)) await store.put('categories', c);
 }
 
 function closeStore() {
@@ -44,6 +55,7 @@ function closeStore() {
   store?.dispose();
   store = null;
   items.set([]);
+  categories.set([]);
 }
 
 export async function signUp(username: string, password: string) {
@@ -89,4 +101,8 @@ export async function removeItem(id: string) {
 
 export function getItem(id: string) {
   return store?.get(id);
+}
+
+export async function saveCategory(c: Category) {
+  await requireStore().put('categories', { ...c, updatedAt: new Date().toISOString() });
 }
