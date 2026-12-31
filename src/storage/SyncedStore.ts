@@ -21,6 +21,8 @@ export class SyncedStore {
   private flushing: Promise<void> | null = null;
   private unsub: (() => void) | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Bumped on every local write; a server snapshot fetched across a write is stale. */
+  private localVersion = 0;
   status: SyncStatus = 'online';
 
   constructor(private remote: RemoteStorage, private opts: { dbName: string; userId: string }) {}
@@ -97,6 +99,7 @@ export class SyncedStore {
 
   /** Cache write + outbox entry in ONE transaction: a reload can never keep one without the other (NFR-7). */
   private async commit(kind: Kind, op: Op) {
+    this.localVersion++;
     const tx = this.db.transaction([kind, 'outbox'], 'readwrite');
     if (op.op === 'put') void tx.objectStore(kind).put(op.doc);
     else void tx.objectStore(kind).delete(op.id);
@@ -104,7 +107,8 @@ export class SyncedStore {
     await tx.done;
     this.outbox.push({ key, op });
     this.emit();
-    await this.flush();
+    // Saved = durable on this device (offline-first). Upload continues in the background.
+    void this.flush();
   }
 
   /** Replays the outbox in order; stops at the first network failure. */
@@ -112,6 +116,7 @@ export class SyncedStore {
     // Start the body on a microtask so `this.flushing` is set before any
     // remote call can synchronously re-enter flush() via a change event.
     this.flushing ??= Promise.resolve().then(async () => {
+      const hadWork = this.outbox.length > 0;
       try {
         while (this.outbox.length) {
           const next = this.outbox[0]!;
@@ -132,7 +137,7 @@ export class SyncedStore {
         }
       } finally {
         this.flushing = null;
-        this.emit();
+        if (hadWork) this.emit();
       }
     });
     return this.flushing;
@@ -148,9 +153,10 @@ export class SyncedStore {
   }
 
   /** Flush pending changes, then replace the cache with the server's view. */
-  async refresh() {
+  async refresh(): Promise<void> {
     await this.flush();
     if (this.outbox.length) return;
+    const startedAt = this.localVersion;
     const fetched: { [K in Kind]?: unknown[] } = {};
     try {
       for (const k of KINDS) fetched[k] = await this.remote.list(k);
@@ -158,17 +164,37 @@ export class SyncedStore {
       if (isNetwork(e)) return this.setStatus('offline');
       throw e;
     }
-    if (this.outbox.length) return; // a local edit raced the fetch; next refresh will reconcile
+    // A local edit happened during the fetch (even if already uploaded): the snapshot may predate it.
+    if (this.localVersion !== startedAt) return this.refresh();
     this.setStatus('online');
+    const next: Record<string, Map<string, unknown>> = {};
+    let changed = false;
     for (const k of KINDS) {
-      const next = new Map();
-      for (const raw of fetched[k]!) this.accept(k, raw, next);
-      const tx = this.db.transaction(k, 'readwrite');
-      await tx.store.clear();
-      for (const d of next.values()) await tx.store.put(d);
-      await tx.done;
-      (this.maps as Record<Kind, Map<string, unknown>>)[k] = next;
+      const parsed = new Map<string, never>();
+      for (const raw of fetched[k]!) this.accept(k, raw, parsed);
+      // Keep the current object when the server copy is identical, so views don't re-render
+      // (and lose keyboard focus) on a refresh that changed nothing.
+      const cur = (this.maps as Record<Kind, Map<string, unknown>>)[k];
+      const merged = new Map<string, unknown>();
+      for (const [id, doc] of parsed) {
+        const old = cur.get(id);
+        const same = old !== undefined && stable(old) === stable(doc);
+        merged.set(id, same ? old : doc);
+        if (!same) changed = true;
+      }
+      if (merged.size !== cur.size) changed = true;
+      next[k] = merged;
     }
+    if (!changed) return;
+    // Swap in memory and open the cache transaction synchronously: later commits queue behind it.
+    for (const k of KINDS) (this.maps as Record<Kind, Map<string, unknown>>)[k] = next[k]!;
+    const tx = this.db.transaction([...KINDS], 'readwrite');
+    for (const k of KINDS) {
+      const store = tx.objectStore(k);
+      void store.clear();
+      for (const d of next[k]!.values()) void store.put(d);
+    }
+    await tx.done;
     this.emit();
   }
 
@@ -183,4 +209,13 @@ export class SyncedStore {
 function isNetwork(e: unknown) {
   if (e instanceof Error && (e.name === 'NetworkError' || e.message === 'network' || e instanceof TypeError)) return true;
   return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+/** JSON with sorted keys: Postgres jsonb does not keep key order. */
+function stable(v: unknown): string {
+  return JSON.stringify(v, (_k, x: unknown) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : x,
+  );
 }

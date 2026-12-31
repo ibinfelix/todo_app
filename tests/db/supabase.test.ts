@@ -114,10 +114,12 @@ run('Supabase backend (ADR-001 B)', () => {
     await share(a.sb, 'item', item.id, b.s.userId);
     let fired = false;
     const off = b.store.subscribe(() => { fired = true; });
-    await new Promise((r) => setTimeout(r, 1500)); // let the channel join
-    await a.store.put('items', { ...item, title: 'live 2' });
+    // The channel joins asynchronously (slower under load): keep editing until a change arrives.
     const t0 = Date.now();
-    while (!fired && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 100));
+    for (let n = 2; !fired && Date.now() - t0 < 10_000; n++) {
+      await a.store.put('items', { ...item, title: `live ${n}` });
+      for (let i = 0; i < 10 && !fired; i++) await new Promise((r) => setTimeout(r, 100));
+    }
     off();
     expect(fired).toBe(true);
   });

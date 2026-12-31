@@ -89,3 +89,51 @@ describe('[CAT-2][CAP-5] categories sync through the same offline store', () => 
     expect(backend.all('categories')).toHaveLength(5);
   });
 });
+
+describe('[NFR-7][SHR-6] refresh never overwrites a newer local edit', () => {
+  it('a stale server snapshot fetched before an edit is discarded', async () => {
+    const backend = new MemoryBackend();
+    const remote = new MemoryAdapter(backend, 'u1');
+    const store = new SyncedStore(remote, { dbName: dbName(), userId: 'u1' });
+    await store.init();
+    const idea = createIdea({ ownerId: 'u1', title: 'v1' });
+    await store.putItem(idea);
+    await store.flush();
+
+    // The next list() call returns the server state as it was *before* the edit below.
+    const realList = remote.list.bind(remote);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    remote.list = (async (kind: 'items' | 'categories') => {
+      const snapshot = await realList(kind);
+      await gate;
+      return snapshot;
+    }) as typeof remote.list;
+
+    const refreshing = store.refresh();
+    await new Promise((r) => setTimeout(r, 10));
+    await store.putItem({ ...idea, title: 'v2' }); // saved and uploaded while the fetch is in flight
+    await store.flush();
+    expect(store.pendingCount()).toBe(0);
+    release();
+    await refreshing;
+    expect(store.items().find((i) => i.id === idea.id)?.title).toBe('v2');
+  });
+});
+
+describe('[NFR-2][PRI-5] refresh with no real change keeps identity (focus is not lost)', () => {
+  it('unchanged docs keep their object identity and no change event fires', async () => {
+    const backend = new MemoryBackend();
+    const store = new SyncedStore(new MemoryAdapter(backend, 'u1'), { dbName: dbName(), userId: 'u1' });
+    await store.init();
+    await store.putItem(createIdea({ ownerId: 'u1', title: 'same' }));
+    await store.flush();
+    const before = store.items()[0];
+    let events = 0;
+    const off = store.onChange(() => events++);
+    await store.refresh();
+    expect(store.items()[0]).toBe(before);
+    expect(events).toBe(0);
+    off();
+  });
+});

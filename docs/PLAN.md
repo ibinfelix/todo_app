@@ -113,7 +113,7 @@ Runs the ADR-001 revised spike for Option B (placeholder-email signup, RLS isola
 ICS-4 Google Calendar two-way sync via connector; ICS-5 if the hosting allows it; polish. Each needs a CR if it changes v1.0 scope.
 
 ## 5. Testing protocol ("recursive testing")
-**Database tests:** `npx supabase start` (Docker) then `npm run test:db` with `SUPABASE_URL`/`SUPABASE_ANON_KEY` from `npx supabase status -o env`. They verify auth, RLS isolation/sharing/rights and realtime against a real Supabase. Run them whenever `supabase/` or a Supabase adapter changes.
+**Database tests:** `npx supabase start` (Docker) then `npm run test:db` with `SUPABASE_URL`/`SUPABASE_ANON_KEY` from `npx supabase status -o env`. They verify auth, RLS isolation/sharing/rights and realtime against a real Supabase. Run them whenever `supabase/` or a Supabase adapter changes. `npm run e2e:supabase` runs the whole Playwright suite against the same local stack (the default `npm run e2e` uses the device-local backend); it includes the offline test (CAP-5).
 
 For every requirement, in order:
 1. **Red:** write the test(s) first, named `[REQ-ID] behavior…`. Confirm they fail.
@@ -150,7 +150,7 @@ Status: ☐ not started · ◐ in progress · ☑ done (tests green). The test f
 | CAP-2 | M | 1 | e2e/sprint1 | ☑ |
 | CAP-3 | M | 1 | unit/item, e2e/sprint1 | ☑ |
 | CAP-4 | M | 1 | e2e/sprint1 | ☑ |
-| CAP-5 | M | 1 | unit/storage (e2e pending Supabase) | ◐ |
+| CAP-5 | M | 1 | unit/storage, e2e/offline (e2e:supabase) | ☑ |
 | CAP-6 | M | 1 | e2e/sprint1 | ☑ |
 | CUR-1 | M | 2 | e2e/sprint2 | ☑ |
 | CUR-2 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
@@ -199,7 +199,7 @@ Status: ☐ not started · ◐ in progress · ☑ done (tests green). The test f
 | NFR-4 | M | 2, 5 | decorative dots aria-hidden; keyboard moves (axe audit D5) | ◐ |
 | NFR-5 | M | 1 | unit/i18n, e2e/sprint1 | ☑ |
 | NFR-6 | M | all, 5 | e2e/sprint1 (XSS) | ◐ |
-| NFR-7 | M | 1, 4 | unit/storage | ◐ |
+| NFR-7 | M | 1, 4 | unit/storage (atomic commit, stale refresh), e2e/offline | ☑ |
 | NFR-8 | M | 5 | | ☐ |
 | NFR-9 | M | 1 | deploy.yml (Pages deploy pending remote) | ◐ |
 | NFR-10 | M | all | all | ◐ |

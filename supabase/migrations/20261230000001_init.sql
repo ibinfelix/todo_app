@@ -79,22 +79,18 @@ language sql stable security definer set search_path = '' as $$
                  where s.target_type = 'category' and s.target_id = cid and s.invitee_id = auth.uid());
 $$;
 
-create function public.can_access_item(iid uuid) returns boolean
+
+-- Shared with the current user directly (does not read the target row, so it also works
+-- for a row being inserted, e.g. the SELECT check of INSERT ... ON CONFLICT).
+create function public.is_shared_with_me(t text, tid uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (
-    select 1 from public.items i
-    where i.id = iid and (
-      i.owner_id = auth.uid()
-      or exists (select 1 from public.shares s
-                 where s.target_type = 'item' and s.target_id = i.id and s.invitee_id = auth.uid())
-      or (i.category_id is not null and public.can_access_category(i.category_id))
-    )
-  );
+  select exists (select 1 from public.shares s
+                 where s.target_type = t and s.target_id = tid and s.invitee_id = auth.uid());
 $$;
 
 -- ---------- category policies: members read, only owner writes (SHR-3) ----------
 create policy categories_select on public.categories for select to authenticated
-  using (public.can_access_category(id));
+  using (owner_id = auth.uid() or public.is_shared_with_me('category', id));
 create policy categories_insert on public.categories for insert to authenticated
   with check (owner_id = auth.uid());
 create policy categories_update on public.categories for update to authenticated
@@ -104,14 +100,22 @@ create policy categories_delete on public.categories for delete to authenticated
 
 -- ---------- item policies: members read + edit, only owner deletes (SHR-3, SHR-7) ----------
 create policy items_select on public.items for select to authenticated
-  using (public.can_access_item(id));
+  using (
+    owner_id = auth.uid()
+    or public.is_shared_with_me('item', id)
+    or (category_id is not null and public.can_access_category(category_id))
+  );
 create policy items_insert on public.items for insert to authenticated
   with check (
     owner_id = auth.uid()
     and (category_id is null or public.can_access_category(category_id))
   );
 create policy items_update on public.items for update to authenticated
-  using (public.can_access_item(id))
+  using (
+    owner_id = auth.uid()
+    or public.is_shared_with_me('item', id)
+    or (category_id is not null and public.can_access_category(category_id))
+  )
   with check (category_id is null or public.can_access_category(category_id));
 create policy items_delete on public.items for delete to authenticated
   using (owner_id = auth.uid());

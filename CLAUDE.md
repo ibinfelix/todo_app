@@ -35,6 +35,8 @@ End of each sprint: full regression → tag `m<N>` → write `docs/acceptance/da
 | `npm test` | Vitest unit tests |
 | `npm run e2e` | Playwright (desktop Chromium + Mobile Chrome 390 px) |
 | `npm run verify` | typecheck + lint + unit + e2e. **The definition of green.** |
+| `npm run test:db` | RLS/auth/realtime tests against Supabase (`npx supabase start`; env from `npx supabase status -o env`) |
+| `npm run e2e:supabase` | The full Playwright suite against the local Supabase stack (plus the offline CAP-5 test). Run before a sprint ends. |
 
 ## 4. UI rules (SRS §5, enforced in review)
 - Greyscale surfaces and text with one muted accent. **Color appears only as dots ≤ 8 px.** No colored card backgrounds, headers, banners or chunks.

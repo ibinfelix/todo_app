@@ -20,10 +20,15 @@ export class SupabaseAdapter implements RemoteStorage {
   }
 
   async put<K extends Kind>(kind: K, doc: Collections[K]) {
-    const row: Record<string, unknown> = { id: doc.id, owner_id: doc.ownerId, doc };
-    if (kind === 'items') row.category_id = (doc as Collections['items']).categoryId;
-    const { error } = await this.sb.from(kind).upsert(row);
-    check(error);
+    const changes: Record<string, unknown> = { id: doc.id, doc }; // owner_id is immutable (items_guard)
+    if (kind === 'items') changes.category_id = (doc as Collections['items']).categoryId;
+    // Update first, insert only when no row exists: an upsert would apply the INSERT policy
+    // (owner only) even to a member's edit of a shared row.
+    const upd = await this.sb.from(kind).update(changes).eq('id', doc.id).select('id');
+    check(upd.error);
+    if (upd.data && upd.data.length > 0) return;
+    const ins = await this.sb.from(kind).insert({ ...changes, owner_id: doc.ownerId });
+    check(ins.error);
   }
 
   async delete(kind: Kind, id: string) {
