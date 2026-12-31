@@ -25,8 +25,9 @@ export function createCategory(ownerId: string, name: string, color: string, ord
   return CategorySchema.parse({ id: newId(), ownerId, name: name.trim(), color, archived: false, memberIds: [], order, updatedAt: nowIso() });
 }
 
-export function defaultCategories(ownerId: string): Category[] {
-  return DEFAULT_CATEGORY_NAMES.map((n, i) => createCategory(ownerId, n, CATEGORY_COLORS[i]!, i));
+/** CAT-1: `label` lets the caller translate the default names into the user's language. */
+export function defaultCategories(ownerId: string, label: (n: (typeof DEFAULT_CATEGORY_NAMES)[number]) => string = (n) => n): Category[] {
+  return DEFAULT_CATEGORY_NAMES.map((n, i) => createCategory(ownerId, label(n), CATEGORY_COLORS[i]!, i));
 }
 
 export const renameCategory = (c: Category, name: string) => CategorySchema.parse({ ...c, name: name.trim(), updatedAt: nowIso() });

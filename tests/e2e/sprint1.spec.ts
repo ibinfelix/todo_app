@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { signUp, captureIdeas, gotoRoute, uniqueUser } from './helpers';
+import { signUp, captureIdeas, go, uniqueUser, settle } from './helpers';
 
 test.describe('Auth', () => {
   test('[AUTH-1][AUTH-3] sign up without email, log out, log back in', async ({ page }) => {
     await page.goto('./');
     await expect(page.locator('input[type=email]')).toHaveCount(0);
     const { username, password } = await signUp(page);
-    await gotoRoute(page, /settings/i);
+    await go(page, 'settings');
     await page.getByRole('button', { name: /log out/i }).click();
     await expect(page.getByTestId('login-form')).toBeVisible();
 
@@ -19,6 +19,7 @@ test.describe('Auth', () => {
     await page.getByRole('button', { name: /^log in$/i }).click();
     await expect(page.getByRole('heading', { name: /inbox/i })).toBeVisible();
 
+    await settle(page);
     await page.reload(); // session persists until logout
     await expect(page.getByRole('heading', { name: /inbox/i })).toBeVisible();
   });
@@ -38,7 +39,7 @@ test.describe('Auth', () => {
 
   test('[AUTH-2] usernames are unique regardless of case', async ({ page }) => {
     const { username } = await signUp(page);
-    await gotoRoute(page, /settings/i);
+    await go(page, 'settings');
     await page.getByRole('button', { name: /log out/i }).click();
     await page.getByRole('button', { name: /create an account/i }).click();
     await page.getByLabel(/username/i).fill(username.toUpperCase());
@@ -49,7 +50,7 @@ test.describe('Auth', () => {
 
   test('[AUTH-5] change password', async ({ page }) => {
     const { username, password } = await signUp(page);
-    await gotoRoute(page, /settings/i);
+    await go(page, 'settings');
     await page.getByLabel('Current password').fill(password);
     await page.getByLabel('New password').fill('brandnewpass');
     await page.getByRole('button', { name: /^save$/i }).click();
@@ -66,9 +67,10 @@ test.describe('Auth', () => {
 
   test('[AUTH-6][NFR-5] switch to Spanish without reload; choice persists', async ({ page }) => {
     await signUp(page);
-    await gotoRoute(page, /settings/i);
+    await go(page, 'settings');
     await page.getByTestId('language').selectOption('es');
     await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
+    await settle(page);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
@@ -130,6 +132,7 @@ test.describe('Capture', () => {
     await panel.getByRole('button', { name: /^close$/i }).click();
     await expect(page.getByTestId('item-card').first()).toContainText('1/2');
 
+    await settle(page);
     await page.reload();
     await page.getByTestId('item-card').first().click();
     await expect(page.getByTestId('detail-panel').getByLabel('Notes')).toHaveValue('line one\nline two');

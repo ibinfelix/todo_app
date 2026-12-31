@@ -87,18 +87,21 @@ export class SyncedStore {
   async put<K extends Kind>(kind: K, doc: Collections[K]) {
     const valid = SCHEMAS[kind].parse(doc);
     (this.maps[kind] as Map<string, Collections[K]>).set(valid.id, valid);
-    await this.db.put(kind, valid);
-    await this.enqueue({ kind, op: 'put', doc: valid });
+    await this.commit(kind, { kind, op: 'put', doc: valid });
   }
 
   async delete(kind: Kind, id: string) {
     this.maps[kind].delete(id);
-    await this.db.delete(kind, id);
-    await this.enqueue({ kind, op: 'delete', id });
+    await this.commit(kind, { kind, op: 'delete', id });
   }
 
-  private async enqueue(op: Op) {
-    const key = (await this.db.add('outbox', op)) as number;
+  /** Cache write + outbox entry in ONE transaction: a reload can never keep one without the other (NFR-7). */
+  private async commit(kind: Kind, op: Op) {
+    const tx = this.db.transaction([kind, 'outbox'], 'readwrite');
+    if (op.op === 'put') void tx.objectStore(kind).put(op.doc);
+    else void tx.objectStore(kind).delete(op.id);
+    const key = (await tx.objectStore('outbox').add(op)) as number;
+    await tx.done;
     this.outbox.push({ key, op });
     this.emit();
     await this.flush();

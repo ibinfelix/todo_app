@@ -1,6 +1,6 @@
 import { readable } from 'svelte/store';
 
-export const ROUTES = ['inbox', 'matrix', 'calendar', 'lists', 'settings'] as const;
+export const ROUTES = ['inbox', 'list', 'board', 'matrix', 'calendar', 'lists', 'settings'] as const;
 export type Route = (typeof ROUTES)[number];
 
 function parse(): Route {
@@ -16,3 +16,7 @@ export const route = readable<Route>(parse(), (set) => {
 });
 
 export const href = (r: Route) => `#/${r}`;
+
+export function navigate(r: Route) {
+  if (globalThis.location) location.hash = href(r);
+}

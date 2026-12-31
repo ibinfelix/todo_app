@@ -113,6 +113,8 @@ Runs the ADR-001 revised spike for Option B (placeholder-email signup, RLS isola
 ICS-4 Google Calendar two-way sync via connector; ICS-5 if the hosting allows it; polish. Each needs a CR if it changes v1.0 scope.
 
 ## 5. Testing protocol ("recursive testing")
+**Database tests:** `npx supabase start` (Docker) then `npm run test:db` with `SUPABASE_URL`/`SUPABASE_ANON_KEY` from `npx supabase status -o env`. They verify auth, RLS isolation/sharing/rights and realtime against a real Supabase. Run them whenever `supabase/` or a Supabase adapter changes.
+
 For every requirement, in order:
 1. **Red:** write the test(s) first, named `[REQ-ID] behavior…`. Confirm they fail.
 2. **Green:** implement the minimum to pass.
@@ -150,25 +152,25 @@ Status: ☐ not started · ◐ in progress · ☑ done (tests green). The test f
 | CAP-4 | M | 1 | e2e/sprint1 | ☑ |
 | CAP-5 | M | 1 | unit/storage (e2e pending Supabase) | ◐ |
 | CAP-6 | M | 1 | e2e/sprint1 | ☑ |
-| CUR-1 | M | 2 | | ☐ |
-| CUR-2 | M | 2 | | ☐ |
-| CUR-3 | M | 2 | | ☐ |
-| CUR-4 | S | 2 | | ☐ |
-| CUR-5 | M | 2 | | ☐ |
-| CUR-6 | M | 2 | | ☐ |
-| PRI-1 | M | 2 | | ☐ |
-| PRI-2 | M | 2 | | ☐ |
-| PRI-3 | M | 2 | | ☐ |
-| PRI-4 | M | 2 | | ☐ |
-| PRI-5 | M | 2 | | ☐ |
-| CAT-1 | M | 2 | | ☐ |
-| CAT-2 | M | 2 | | ☐ |
-| CAT-3 | M | 2 | | ☐ |
-| CAT-4 | M | 2 | | ☐ |
-| FLT-1 | M | 2 | | ☐ |
-| FLT-2 | M | 2 | | ☐ |
-| FLT-3 | M | 2 | | ☐ |
-| FLT-4 | S | 2 | | ☐ |
+| CUR-1 | M | 2 | e2e/sprint2 | ☑ |
+| CUR-2 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| CUR-3 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| CUR-4 | S | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| CUR-5 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| CUR-6 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| PRI-1 | M | 2 | e2e/sprint2 | ☑ |
+| PRI-2 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| PRI-3 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| PRI-4 | M | 2 | unit/item, e2e/sprint2 | ☑ |
+| PRI-5 | M | 2 | e2e/sprint2 (matrix + board) | ☑ |
+| CAT-1 | M | 2 | unit/sprint2-domain, e2e/sprint2 (EN + ES) | ☑ |
+| CAT-2 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| CAT-3 | M | 2 | e2e/sprint2 (panel + sidebar drag) | ☑ |
+| CAT-4 | M | 2 | e2e/sprint2 | ☑ |
+| FLT-1 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| FLT-2 | M | 2 | unit/sprint2-domain, e2e/sprint2 | ☑ |
+| FLT-3 | M | 2 | e2e/sprint2 | ☑ |
+| FLT-4 | S | 2 | e2e/sprint2 | ☑ |
 | SCH-1 | M | 3 | | ☐ |
 | SCH-2 | M | 3 | | ☐ |
 | SCH-3 | M | 3 | | ☐ |
@@ -190,11 +192,11 @@ Status: ☐ not started · ◐ in progress · ☑ done (tests green). The test f
 | SHR-5 | M | 4 | | ☐ |
 | SHR-6 | M | 4 | | ☐ |
 | SHR-7 | M | 4 | | ☐ |
-| UI-1..7 | M | 1 (tokens), all | e2e/sprint1 [UI-2] | ◐ |
+| UI-1..7 | M | 1 (tokens), all | e2e/sprint1+2 [UI-2] matrix/board/lists | ◐ |
 | NFR-1 | M | 5 (+ each sprint at 390 px) | e2e/sprint1 (360 px) | ◐ |
-| NFR-2 | M | 2, 5 | | ☐ |
+| NFR-2 | M | 2, 5 | e2e/sprint2 (CDP touch drag; real device pending) | ◐ |
 | NFR-3 | M | 5 | | ☐ |
-| NFR-4 | M | 2, 5 | | ☐ |
+| NFR-4 | M | 2, 5 | decorative dots aria-hidden; keyboard moves (axe audit D5) | ◐ |
 | NFR-5 | M | 1 | unit/i18n, e2e/sprint1 | ☑ |
 | NFR-6 | M | all, 5 | e2e/sprint1 (XSS) | ◐ |
 | NFR-7 | M | 1, 4 | unit/storage | ◐ |

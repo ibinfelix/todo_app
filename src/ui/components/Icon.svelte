@@ -1,6 +1,6 @@
 <script lang="ts">
   // Thin line icons (UI-5). currentColor only: never colored.
-  export type IconName = 'inbox' | 'matrix' | 'calendar' | 'lists' | 'settings';
+  export type IconName = 'inbox' | 'matrix' | 'calendar' | 'lists' | 'board' | 'settings';
   let { name, size = 18 }: { name: IconName; size?: number } = $props();
 </script>
 
@@ -11,6 +11,8 @@
     <rect x="3.5" y="3.5" width="17" height="17" rx="2" /><path d="M12 3.5v17M3.5 12h17" />
   {:else if name === 'calendar'}
     <rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" />
+  {:else if name === 'board'}
+    <rect x="3.5" y="4" width="4.5" height="16" rx="1" /><rect x="9.75" y="4" width="4.5" height="11" rx="1" /><rect x="16" y="4" width="4.5" height="7" rx="1" />
   {:else if name === 'lists'}
     <path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="0.8" /><circle cx="4.5" cy="12" r="0.8" /><circle cx="4.5" cy="18" r="0.8" />
   {:else}

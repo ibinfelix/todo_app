@@ -6,8 +6,10 @@
     addChecklistEntry, editChecklistEntry, removeChecklistEntry, toggleChecklistEntry,
     type ChecklistEntry, type Item,
   } from '../../domain/item';
+  import { quadrantOf, type Quadrant } from '../../domain/item';
+  import { promote, setStage, archive, moveToQuadrant } from '../../domain/workflow';
   import { t } from '../../i18n';
-  import { saveItem } from '../../stores/app';
+  import { saveItem, discardItem, categories, session } from '../../stores/app';
 
   let { item, onclose }: { item: Item; onclose: () => void } = $props();
 
@@ -24,6 +26,9 @@
       flushSave();
       draft = structuredClone(item);
       loadedId = item.id;
+    } else if (!timer && item.updatedAt !== draft.updatedAt) {
+      // Changed elsewhere (drag on a board, another device): adopt it when no local edit is pending.
+      draft = structuredClone(item);
     }
   });
 
@@ -46,6 +51,17 @@
     flushSave();
     onclose();
   }
+  async function discard() {
+    if (timer) clearTimeout(timer);
+    timer = null;
+    await discardItem(draft.id, $t('item.discarded'));
+    onclose();
+  }
+  function setQuadrant(v: string) {
+    update(moveToQuadrant(draft, v ? (v as Quadrant) : null));
+  }
+  const isOwner = $derived(!!$session && draft.ownerId === $session.userId);
+  const pickable = $derived($categories.filter((c) => !c.archived || c.id === draft.categoryId));
 
   function addEntry(e: SubmitEvent) {
     e.preventDefault();
@@ -71,6 +87,48 @@
     <span class="sr-only">{$t('item.title')}</span>
     <input class="input title" bind:value={draft.title} oninput={scheduleSave} maxlength="500" aria-label={$t('item.title')} />
   </label>
+
+
+  <div class="meta" data-testid="item-meta">
+    <label>
+      <span class="muted">{$t('item.priority')}</span>
+      <select class="input" value={String(draft.priority)} onchange={(e) => update({ ...draft, priority: Number(e.currentTarget.value) as 1 | 2 | 3 | 4 })} aria-label={$t('item.priority')}>
+        {#each [1, 2, 3, 4] as p (p)}<option value={String(p)}>P{p}</option>{/each}
+      </select>
+    </label>
+    <label>
+      <span class="muted">{$t('item.category')}</span>
+      <select class="input" value={draft.categoryId ?? ''} disabled={!isOwner} onchange={(e) => update({ ...draft, categoryId: e.currentTarget.value || null })} aria-label={$t('item.category')}>
+        <option value="">{$t('item.noCategory')}</option>
+        {#each pickable as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+      </select>
+    </label>
+    <label>
+      <span class="muted">{$t('q.label')}</span>
+      <select class="input" value={quadrantOf(draft) ?? ''} onchange={(e) => setQuadrant(e.currentTarget.value)} aria-label={$t('q.label')}>
+        <option value="">{$t('q.unsorted')}</option>
+        {#each ['Q1', 'Q2', 'Q3', 'Q4'] as const as q (q)}<option value={q}>{$t(`q.${q}`)}</option>{/each}
+      </select>
+    </label>
+  </div>
+
+  <div class="actions">
+    <span class="muted">{$t('item.stage')}: {$t(`stage.${draft.stage}`)}</span>
+    {#if draft.stage === 'idea'}
+      <button class="btn" onclick={() => update(setStage(draft, 'curated'))}>{$t('item.markCurated')}</button>
+    {/if}
+    {#if draft.stage === 'idea' || draft.stage === 'curated'}
+      <button class="btn" onclick={() => update(promote(draft))}>{$t('item.makeTask')}</button>
+    {/if}
+    {#if draft.stage === 'archived'}
+      <button class="btn" onclick={() => update(setStage(draft, 'idea'))}>{$t('item.unarchive')}</button>
+    {:else}
+      <button class="btn" onclick={() => update(archive(draft))}>{$t('item.archive')}</button>
+    {/if}
+    {#if isOwner}
+      <button class="btn" onclick={discard}>{$t('item.discard')}</button>
+    {/if}
+  </div>
 
   <label class="field">
     <span class="muted">{$t('item.body')}</span>
@@ -125,4 +183,8 @@
   .entry.done { text-decoration: line-through; color: var(--text-3); }
   .x { min-height: 32px; padding: 0 8px; color: var(--text-3); }
   .add { margin-top: 4px; }
+  .meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space); }
+  .meta label { display: flex; flex-direction: column; gap: 4px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space); }
+  .actions .muted { flex-basis: 100%; }
 </style>
