@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { signUp, createTasks, openCard, closePanel, go } from './helpers';
+import { signUp, createTasks, openCard, closePanel, go, localToday } from './helpers';
 
 type Route = 'inbox' | 'list' | 'board' | 'matrix' | 'calendar' | 'lists' | 'settings';
 const ROUTES: Route[] = ['inbox', 'list', 'board', 'matrix', 'calendar', 'lists', 'settings'];
@@ -15,7 +15,7 @@ async function seeded(page: Page) {
   await p.getByLabel('Priority').selectOption('1');
   await p.getByLabel('Quadrant').selectOption('Q1');
   await p.getByLabel('Category').selectOption({ label: 'Work' });
-  await p.getByLabel('Date', { exact: true }).fill(new Date().toISOString().slice(0, 10));
+  await p.getByLabel('Date', { exact: true }).fill(localToday());
   await page.waitForTimeout(700);
   await closePanel(page);
 }

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
-import { signUp, captureIdeas, openCard, closePanel, go } from './helpers';
+import { signUp, captureIdeas, openCard, closePanel, go, settle, localToday } from './helpers';
 
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
@@ -33,9 +33,11 @@ test('[NFR-8] core journey works in this browser: capture, curate, prioritise, s
   const p = page.getByTestId('detail-panel');
   await p.getByRole('button', { name: /make it a task/i }).click();
   await p.getByLabel('Quadrant').selectOption('Q2');
-  await p.getByLabel('Date', { exact: true }).fill(new Date().toISOString().slice(0, 10));
-  await page.waitForTimeout(700);
+  const today = localToday();
+  await p.getByLabel('Date', { exact: true }).fill(today);
+  await expect(p.getByLabel('Date', { exact: true })).toHaveValue(today);
   await closePanel(page);
+  await settle(page);
   await go(page, 'matrix');
   await expect(page.getByTestId('zone-Q2').getByText(`Works in ${browserName}`)).toBeVisible();
   await go(page, 'calendar');

@@ -33,6 +33,9 @@ test('[NFR-3] smooth with 1,000 items: views render and search responds quickly'
   await page.getByTestId('json-file').setInputFiles({ name: 'big.json', mimeType: 'application/json', buffer: Buffer.from(backupWith(1000)) });
   await expect(page.getByRole('status').filter({ hasText: /restored/i })).toBeVisible({ timeout: 60_000 });
   await settle(page, 60_000);
+  // Measure a normal session with 1,000 items (reopened app, startup sync included), not the restore's echo.
+  await page.reload();
+  await expect(page.locator('main h1').first()).toBeVisible();
   const timings: Record<string, number> = {};
   for (const r of ['list', 'board', 'matrix', 'calendar'] as const) {
     const t0 = Date.now();

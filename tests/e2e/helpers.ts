@@ -126,3 +126,9 @@ export async function logOut(page: Page) {
   await page.getByRole('button', { name: /log out|salir/i }).click();
   await expect(page.getByRole('button', { name: /^log in$|^entrar$/i })).toBeVisible();
 }
+
+/** Today's date in the browser's local timezone (YYYY-MM-DD), as the date inputs and calendar use it. */
+export function localToday(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
