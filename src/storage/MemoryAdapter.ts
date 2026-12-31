@@ -1,27 +1,31 @@
-import type { Item } from '../domain/item';
-import { NetworkError, type RemoteStorage } from './Storage';
+import { canSee, NetworkError, type Collections, type Doc, type Kind, type RemoteStorage } from './Storage';
+
+export { canSee };
 
 /** Shared in-memory "server" with row visibility like the production RLS policies. */
 export class MemoryBackend {
   offline = false;
-  private items = new Map<string, Item>();
+  private data: Record<Kind, Map<string, Doc>> = { items: new Map(), categories: new Map() };
   private listeners = new Set<() => void>();
 
   guard() {
     if (this.offline) throw new NetworkError();
   }
   async allItems() {
-    return [...this.items.values()];
+    return [...this.data.items.values()] as Collections['items'][];
   }
-  get(id: string) {
-    return this.items.get(id);
+  all(kind: Kind) {
+    return [...this.data[kind].values()];
   }
-  set(item: Item) {
-    this.items.set(item.id, structuredClone(item));
+  get(kind: Kind, id: string) {
+    return this.data[kind].get(id);
+  }
+  set(kind: Kind, doc: Doc) {
+    this.data[kind].set(doc.id, structuredClone(doc));
     this.emit();
   }
-  remove(id: string) {
-    this.items.delete(id);
+  remove(kind: Kind, id: string) {
+    this.data[kind].delete(id);
     this.emit();
   }
   on(cb: () => void) {
@@ -33,28 +37,25 @@ export class MemoryBackend {
   }
 }
 
-export const canSee = (item: Item, userId: string) => item.ownerId === userId || item.memberIds.includes(userId);
-
 export class MemoryAdapter implements RemoteStorage {
   constructor(private backend: MemoryBackend, private userId: string) {}
 
-  async listItems() {
+  async list<K extends Kind>(kind: K) {
     this.backend.guard();
-    return (await this.backend.allItems()).filter((i) => canSee(i, this.userId)).map((i) => structuredClone(i));
+    return this.backend.all(kind).filter((d) => canSee(d, this.userId)).map((d) => structuredClone(d)) as Collections[K][];
   }
-  async putItem(item: Item) {
+  async put<K extends Kind>(kind: K, doc: Collections[K]) {
     this.backend.guard();
-    const existing = this.backend.get(item.id);
-    if (existing && !canSee(existing, this.userId)) throw new Error('forbidden');
-    if (!existing && item.ownerId !== this.userId) throw new Error('forbidden');
-    this.backend.set(item);
+    const existing = this.backend.get(kind, doc.id);
+    if (existing ? !canSee(existing, this.userId) : doc.ownerId !== this.userId) throw new Error('forbidden');
+    this.backend.set(kind, doc);
   }
-  async deleteItem(id: string) {
+  async delete(kind: Kind, id: string) {
     this.backend.guard();
-    const existing = this.backend.get(id);
+    const existing = this.backend.get(kind, id);
     if (!existing) return;
     if (existing.ownerId !== this.userId) throw new Error('forbidden');
-    this.backend.remove(id);
+    this.backend.remove(kind, id);
   }
   subscribe(onChange: () => void) {
     const off = this.backend.on(onChange);

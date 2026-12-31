@@ -1,7 +1,5 @@
 import { openDB, type IDBPDatabase } from 'idb';
-import type { Item } from '../domain/item';
-import { canSee } from './MemoryAdapter';
-import type { RemoteStorage } from './Storage';
+import { canSee, KINDS, type Collections, type Doc, type Kind, type RemoteStorage } from './Storage';
 
 /**
  * Device-local "server" used when no Supabase project is configured
@@ -12,31 +10,31 @@ export class IndexedDBAdapter implements RemoteStorage {
   private channel: BroadcastChannel | null;
 
   constructor(private userId: string, dbName = 'todo-matrix-local-server') {
-    this.dbp = openDB(dbName, 1, {
+    this.dbp = openDB(dbName, 2, {
       upgrade(db) {
-        db.createObjectStore('items', { keyPath: 'id' });
+        for (const k of KINDS) if (!db.objectStoreNames.contains(k)) db.createObjectStore(k, { keyPath: 'id' });
       },
     });
     this.channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(dbName) : null;
   }
 
-  async listItems() {
-    const all = (await (await this.dbp).getAll('items')) as Item[];
-    return all.filter((i) => canSee(i, this.userId));
+  async list<K extends Kind>(kind: K) {
+    const all = (await (await this.dbp).getAll(kind)) as Doc[];
+    return all.filter((d) => canSee(d, this.userId)) as Collections[K][];
   }
-  async putItem(item: Item) {
+  async put<K extends Kind>(kind: K, doc: Collections[K]) {
     const db = await this.dbp;
-    const existing = (await db.get('items', item.id)) as Item | undefined;
-    if (existing ? !canSee(existing, this.userId) : item.ownerId !== this.userId) throw new Error('forbidden');
-    await db.put('items', item);
+    const existing = (await db.get(kind, doc.id)) as Doc | undefined;
+    if (existing ? !canSee(existing, this.userId) : doc.ownerId !== this.userId) throw new Error('forbidden');
+    await db.put(kind, doc);
     this.channel?.postMessage('change');
   }
-  async deleteItem(id: string) {
+  async delete(kind: Kind, id: string) {
     const db = await this.dbp;
-    const existing = (await db.get('items', id)) as Item | undefined;
+    const existing = (await db.get(kind, id)) as Doc | undefined;
     if (!existing) return;
     if (existing.ownerId !== this.userId) throw new Error('forbidden');
-    await db.delete('items', id);
+    await db.delete(kind, id);
     this.channel?.postMessage('change');
   }
   subscribe(onChange: () => void) {

@@ -1,9 +1,13 @@
 import { openDB, type IDBPDatabase } from 'idb';
+import type { z } from 'zod';
 import { ItemSchema, type Item } from '../domain/item';
-import type { RemoteStorage } from './Storage';
+import { CategorySchema, type Category } from '../domain/category';
+import { KINDS, type Collections, type Kind, type RemoteStorage } from './Storage';
 
-type Op = { op: 'put'; item: Item } | { op: 'delete'; id: string };
+type Op = { kind: Kind; op: 'put'; doc: Collections[Kind] } | { kind: Kind; op: 'delete'; id: string };
 export type SyncStatus = 'online' | 'offline';
+
+const SCHEMAS: { [K in Kind]: z.ZodType<Collections[K]> } = { items: ItemSchema, categories: CategorySchema };
 
 /**
  * Offline-first store (CAP-5, NFR-7): every change is applied to the local
@@ -11,25 +15,25 @@ export type SyncStatus = 'online' | 'offline';
  */
 export class SyncedStore {
   private db!: IDBPDatabase;
-  private map = new Map<string, Item>();
+  private maps: { [K in Kind]: Map<string, Collections[K]> } = { items: new Map(), categories: new Map() };
   private outbox: { key: number; op: Op }[] = [];
   private listeners = new Set<() => void>();
   private flushing: Promise<void> | null = null;
   private unsub: (() => void) | null = null;
+  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   status: SyncStatus = 'online';
 
   constructor(private remote: RemoteStorage, private opts: { dbName: string; userId: string }) {}
 
   async init() {
-    this.db = await openDB(`${this.opts.dbName}:${this.opts.userId}`, 1, {
+    this.db = await openDB(`${this.opts.dbName}:${this.opts.userId}`, 2, {
       upgrade(db) {
-        db.createObjectStore('items', { keyPath: 'id' });
-        db.createObjectStore('outbox', { autoIncrement: true });
+        for (const k of KINDS) if (!db.objectStoreNames.contains(k)) db.createObjectStore(k, { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('outbox')) db.createObjectStore('outbox', { autoIncrement: true });
       },
     });
-    for (const raw of await this.db.getAll('items')) {
-      const parsed = ItemSchema.safeParse(raw);
-      if (parsed.success) this.map.set(parsed.data.id, parsed.data);
+    for (const k of KINDS) {
+      for (const raw of await this.db.getAll(k)) this.accept(k, raw, this.maps[k]);
     }
     const tx = this.db.transaction('outbox');
     let cursor = await tx.store.openCursor();
@@ -42,6 +46,11 @@ export class SyncedStore {
     await this.refresh();
   }
 
+  private accept<K extends Kind>(kind: K, raw: unknown, into: Map<string, Collections[K]>) {
+    const parsed = SCHEMAS[kind].safeParse(raw);
+    if (parsed.success) into.set(parsed.data.id, parsed.data);
+  }
+
   dispose() {
     this.unsub?.();
     if (this.refreshTimer) clearTimeout(this.refreshTimer);
@@ -49,10 +58,13 @@ export class SyncedStore {
   }
 
   items(): Item[] {
-    return [...this.map.values()].sort((a, b) => a.order - b.order);
+    return [...this.maps.items.values()].sort((a, b) => a.order - b.order);
+  }
+  categories(): Category[] {
+    return [...this.maps.categories.values()].sort((a, b) => a.order - b.order);
   }
   get(id: string) {
-    return this.map.get(id);
+    return this.maps.items.get(id);
   }
   pendingCount() {
     return this.outbox.length;
@@ -65,17 +77,24 @@ export class SyncedStore {
     for (const l of this.listeners) l();
   }
 
-  async putItem(item: Item) {
-    const valid = ItemSchema.parse(item);
-    this.map.set(valid.id, valid);
-    await this.db.put('items', valid);
-    await this.enqueue({ op: 'put', item: valid });
+  putItem(item: Item) {
+    return this.put('items', item);
+  }
+  deleteItem(id: string) {
+    return this.delete('items', id);
   }
 
-  async deleteItem(id: string) {
-    this.map.delete(id);
-    await this.db.delete('items', id);
-    await this.enqueue({ op: 'delete', id });
+  async put<K extends Kind>(kind: K, doc: Collections[K]) {
+    const valid = SCHEMAS[kind].parse(doc);
+    (this.maps[kind] as Map<string, Collections[K]>).set(valid.id, valid);
+    await this.db.put(kind, valid);
+    await this.enqueue({ kind, op: 'put', doc: valid });
+  }
+
+  async delete(kind: Kind, id: string) {
+    this.maps[kind].delete(id);
+    await this.db.delete(kind, id);
+    await this.enqueue({ kind, op: 'delete', id });
   }
 
   private async enqueue(op: Op) {
@@ -94,8 +113,8 @@ export class SyncedStore {
         while (this.outbox.length) {
           const next = this.outbox[0]!;
           try {
-            if (next.op.op === 'put') await this.remote.putItem(next.op.item);
-            else await this.remote.deleteItem(next.op.id);
+            if (next.op.op === 'put') await this.remote.put(next.op.kind, next.op.doc);
+            else await this.remote.delete(next.op.kind, next.op.id);
           } catch (e) {
             if (isNetwork(e)) {
               this.setStatus('offline');
@@ -116,7 +135,6 @@ export class SyncedStore {
     return this.flushing;
   }
 
-  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   /** Coalesces bursts of remote change events into one refresh. */
   private scheduleRefresh() {
     if (this.refreshTimer) return;
@@ -130,24 +148,24 @@ export class SyncedStore {
   async refresh() {
     await this.flush();
     if (this.outbox.length) return;
-    let remoteItems: Item[];
+    const fetched: { [K in Kind]?: unknown[] } = {};
     try {
-      remoteItems = await this.remote.listItems();
+      for (const k of KINDS) fetched[k] = await this.remote.list(k);
     } catch (e) {
       if (isNetwork(e)) return this.setStatus('offline');
       throw e;
     }
+    if (this.outbox.length) return; // a local edit raced the fetch; next refresh will reconcile
     this.setStatus('online');
-    const next = new Map<string, Item>();
-    for (const raw of remoteItems) {
-      const parsed = ItemSchema.safeParse(raw);
-      if (parsed.success) next.set(parsed.data.id, parsed.data);
+    for (const k of KINDS) {
+      const next = new Map();
+      for (const raw of fetched[k]!) this.accept(k, raw, next);
+      const tx = this.db.transaction(k, 'readwrite');
+      await tx.store.clear();
+      for (const d of next.values()) await tx.store.put(d);
+      await tx.done;
+      (this.maps as Record<Kind, Map<string, unknown>>)[k] = next;
     }
-    const tx = this.db.transaction('items', 'readwrite');
-    await tx.store.clear();
-    for (const i of next.values()) await tx.store.put(i);
-    await tx.done;
-    this.map = next;
     this.emit();
   }
 

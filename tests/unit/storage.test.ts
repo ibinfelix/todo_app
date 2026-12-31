@@ -11,10 +11,10 @@ describe('[C-5] Storage interface: memory adapter visibility', () => {
     const backend = new MemoryBackend();
     const a = new MemoryAdapter(backend, 'u1');
     const b = new MemoryAdapter(backend, 'u2');
-    await a.putItem(createIdea({ ownerId: 'u1', title: 'mine' }));
-    await b.putItem(createIdea({ ownerId: 'u2', title: 'theirs' }));
-    expect((await a.listItems()).map((i) => i.title)).toEqual(['mine']);
-    expect((await b.listItems()).map((i) => i.title)).toEqual(['theirs']);
+    await a.put('items', createIdea({ ownerId: 'u1', title: 'mine' }));
+    await b.put('items', createIdea({ ownerId: 'u2', title: 'theirs' }));
+    expect((await a.list('items')).map((i) => i.title)).toEqual(['mine']);
+    expect((await b.list('items')).map((i) => i.title)).toEqual(['theirs']);
   });
 });
 
@@ -56,7 +56,7 @@ describe('[CAP-5][NFR-7] offline capture and sync', () => {
     const backend = new MemoryBackend();
     const store = new SyncedStore(new MemoryAdapter(backend, 'u1'), { dbName: dbName(), userId: 'u1' });
     await store.init();
-    await new MemoryAdapter(backend, 'u1').putItem(createIdea({ ownerId: 'u1', title: 'from other device' }));
+    await new MemoryAdapter(backend, 'u1').put('items', createIdea({ ownerId: 'u1', title: 'from other device' }));
     await store.refresh();
     expect(store.items().map((i) => i.title)).toEqual(['from other device']);
   });
@@ -67,9 +67,25 @@ describe('[C-5] IndexedDB local server adapter', () => {
     const { IndexedDBAdapter } = await import('../../src/storage/IndexedDBAdapter');
     const name = `local-server-${n++}`;
     const a = new IndexedDBAdapter('u1', name);
-    await a.putItem(createIdea({ ownerId: 'u1', title: 'kept' }));
-    expect((await new IndexedDBAdapter('u1', name).listItems()).map((i) => i.title)).toEqual(['kept']);
-    expect(await new IndexedDBAdapter('u2', name).listItems()).toEqual([]);
-    await expect(new IndexedDBAdapter('u2', name).putItem(createIdea({ ownerId: 'u1', title: 'spoof' }))).rejects.toThrow('forbidden');
+    await a.put('items', createIdea({ ownerId: 'u1', title: 'kept' }));
+    expect((await new IndexedDBAdapter('u1', name).list('items')).map((i) => i.title)).toEqual(['kept']);
+    expect(await new IndexedDBAdapter('u2', name).list('items')).toEqual([]);
+    await expect(new IndexedDBAdapter('u2', name).put('items', createIdea({ ownerId: 'u1', title: 'spoof' }))).rejects.toThrow('forbidden');
+  });
+});
+
+describe('[CAT-2][CAP-5] categories sync through the same offline store', () => {
+  it('stores categories offline and flushes them', async () => {
+    const { defaultCategories } = await import('../../src/domain/category');
+    const backend = new MemoryBackend();
+    const store = new SyncedStore(new MemoryAdapter(backend, 'u1'), { dbName: dbName(), userId: 'u1' });
+    await store.init();
+    backend.offline = true;
+    for (const c of defaultCategories('u1')) await store.put('categories', c);
+    expect(store.categories().map((c) => c.name)).toEqual(['Adhoc', 'Work', 'Personal', 'Chores', 'Wishlist']);
+    expect(backend.all('categories')).toHaveLength(0);
+    backend.offline = false;
+    await store.flush();
+    expect(backend.all('categories')).toHaveLength(5);
   });
 });
