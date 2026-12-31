@@ -15,7 +15,7 @@
 
 <style>
   .switch { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; align-self: flex-start; }
-  a { padding: 6px 12px; min-height: 32px; color: var(--text-2); text-decoration: none; font-size: var(--fs-s); border-right: 1px solid var(--border); }
+  a { display: inline-flex; align-items: center; padding: 0 12px; min-height: var(--tap); color: var(--text-2); text-decoration: none; font-size: var(--fs-s); border-right: 1px solid var(--border); }
   a:last-child { border-right: 0; }
   a.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
 </style>

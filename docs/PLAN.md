@@ -22,6 +22,7 @@ Source of truth: `docs/SRS.md` v1.1 (LOCKED). This plan schedules SRS requiremen
 | Validation | `zod` | Schema validation of all stored and imported data (NFR-6). |
 | Unit tests | Vitest + @testing-library/svelte | Fast loop. |
 | E2E tests | Playwright (Chromium + Mobile Chrome emulation; WebKit best-effort) | Multi-context multi-user tests, screenshots. |
+| Accessibility tests | `@axe-core/playwright` (dev only) | NFR-4: automated WCAG 2.1 AA checks (contrast, names, roles) on every view in e2e. |
 | ICS validation in tests | An RFC 5545 checker in the test utils (folding, CRLF, required properties) | ICS-1. |
 
 Any new dependency must be added to this table with a reason (CLAUDE.md rule).
@@ -192,17 +193,17 @@ Status: ☐ not started · ◐ in progress · ☑ done (tests green). The test f
 | SHR-5 | M | 4 | unit/sharing, e2e/sprint4 | ☑ |
 | SHR-6 | M | 4 | unit/sharing (merge), e2e/sprint4 (e2e:supabase) | ☑ |
 | SHR-7 | M | 4 | unit/sharing, db (RLS), e2e/sprint4 | ☑ |
-| UI-1..7 | M | 1 (tokens), all | e2e/sprint1+2 [UI-2] matrix/board/lists | ◐ |
-| NFR-1 | M | 5 (+ each sprint at 390 px) | e2e/sprint1 (360 px) | ◐ |
-| NFR-2 | M | 2, 5 | e2e/sprint2 (CDP touch drag; real device pending) | ◐ |
-| NFR-3 | M | 5 | | ☐ |
-| NFR-4 | M | 2, 5 | decorative dots aria-hidden; keyboard moves (axe audit D5) | ◐ |
+| UI-1..7 | M | 1 (tokens), all | e2e/hardening (UI-2..7), screenshots per sprint | ☑ |
+| NFR-1 | M | 5 (+ each sprint at 390 px) | e2e/hardening (no h-scroll 360–1920, touch ≥ 40 px) | ☑ |
+| NFR-2 | M | 2, 5 | e2e/sprint2+3 (CDP touch drag, Pixel 7 emulation); real Android device: owner acceptance | ◐ |
+| NFR-3 | M | 5 | e2e/perf (130 KB gz bundle; 1,000 items: views ≤ 400 ms, search 13 ms) | ☑ |
+| NFR-4 | M | 2, 5 | e2e/hardening (axe WCAG 2.1 AA, visible focus), keyboard moves | ☑ |
 | NFR-5 | M | 1 | unit/i18n, e2e/sprint1 | ☑ |
-| NFR-6 | M | all, 5 | e2e/sprint1 (XSS) | ◐ |
+| NFR-6 | M | all, 5 | e2e/sprint1 (XSS), e2e/platform (secrets + HTML sinks), lint no-at-html | ☑ |
 | NFR-7 | M | 1, 4 | unit/storage (atomic commit, stale refresh), e2e/offline | ☑ |
-| NFR-8 | M | 5 | | ☐ |
-| NFR-9 | M | 1 | deploy.yml (Pages deploy pending remote) | ◐ |
-| NFR-10 | M | all | all | ◐ |
+| NFR-8 | M | 5 | e2e/platform + full suite in Firefox (npm run e2e:firefox), Edge/Chromium; iOS best-effort (README) | ☑ |
+| NFR-9 | M | 1 | e2e/platform (sub-path + hash routing), deploy.yml | ☑ |
+| NFR-10 | M | all | unit/traceability (every M requirement has a tagged test) | ☑ |
 
 ## 7. Risks
 | Risk | Impact | Mitigation |

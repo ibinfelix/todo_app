@@ -15,6 +15,8 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], channel, viewport: { width: 1280, height: 800 } } },
     { name: 'mobile', use: { ...devices['Pixel 7'], channel } },
+    // NFR-8: `npm run e2e:firefox` (needs `npx playwright install firefox`).
+    ...(process.env.E2E_FIREFOX ? [{ name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } } }] : []),
   ],
   webServer: {
     // Default: device-local mode (no Supabase). E2E_BACKEND=supabase runs the same suite against

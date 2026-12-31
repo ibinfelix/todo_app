@@ -96,8 +96,8 @@
   .color { width: 64px; flex: none; }
   .new { display: flex; flex-wrap: wrap; gap: var(--space); align-items: center; }
   .new .input { flex: 1 1 200px; }
-  .palette { display: flex; gap: 2px; }
-  .swatch { width: 32px; height: 32px; border: 1px solid transparent; border-radius: 50%; background: transparent; display: inline-flex; align-items: center; justify-content: center; }
+  .palette { display: flex; flex-wrap: wrap; gap: 2px; }
+  .swatch { width: var(--tap); height: var(--tap); border: 1px solid transparent; border-radius: 50%; background: transparent; display: inline-flex; align-items: center; justify-content: center; }
   .swatch.on { border-color: var(--text-2); }
   .settings { display: inline-flex; align-items: center; text-decoration: none; align-self: flex-start; }
   @media (min-width: 900px) { .mobile-only { display: none !important; } }

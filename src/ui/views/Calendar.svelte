@@ -179,7 +179,9 @@
               </div>
             {/each}
           </div>
-          <div class="wbody" bind:this={scroller}>
+          <!-- WCAG 2.1.1: a scrollable region must be reachable by keyboard (axe scrollable-region-focusable) -->
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+          <div class="wbody" bind:this={scroller} tabindex="0" role="region" aria-label={$t('cal.week')}>
             <div class="hours">
               {#each HOURS as h (h)}<div class="hour muted" style:height="{PX_PER_30 * 2}px">{String(h).padStart(2, '0')}:00</div>{/each}
             </div>
@@ -253,7 +255,7 @@
   .nav h2 { margin-left: var(--space); text-transform: capitalize; }
   .pick { width: auto; }
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-  .seg button { min-height: 36px; padding: 0 12px; border: 0; background: var(--surface); color: var(--text-2); }
+  .seg button { min-height: var(--tap); padding: 0 12px; border: 0; background: var(--surface); color: var(--text-2); }
   .seg button.on { background: var(--surface-2); color: var(--text); font-weight: 600; }
   .layout { display: grid; grid-template-columns: 1fr; gap: calc(var(--space) * 2); }
   @media (min-width: 1100px) { .layout { grid-template-columns: 1fr 220px; } }
@@ -263,11 +265,11 @@
   .whead, .wallday { display: grid; grid-template-columns: 52px repeat(7, 1fr); border-bottom: 1px solid var(--border); }
   .dh { padding: 6px; font-size: var(--fs-s); color: var(--text-2); text-align: center; text-transform: capitalize; }
   .dh.today { color: var(--text); font-weight: 600; }
-  .gutter { font-size: 11px; padding: 4px; }
+  .gutter { font-size: var(--fs-s); padding: 4px; }
   .adcell { min-height: 32px; padding: 2px; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
   .adev { height: 24px; }
   .wbody { display: grid; grid-template-columns: 52px repeat(7, 1fr); max-height: 62vh; overflow-y: auto; position: relative; }
-  .hour { font-size: 11px; padding: 0 4px; border-top: 1px solid var(--border); box-sizing: border-box; }
+  .hour { font-size: var(--fs-s); padding: 0 4px; border-top: 1px solid var(--border); box-sizing: border-box; }
   .col {
     position: relative; border-left: 1px solid var(--border);
     background-image: repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px 48px);
@@ -288,13 +290,13 @@
 
   .agenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
   .aday { padding: var(--space) 0; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; min-height: 48px; }
-  .dhead { border: 0; background: transparent; padding: 0; min-height: var(--tap); font: inherit; color: inherit; text-transform: capitalize; }
+  .dhead { border: 0; background: transparent; padding: 0 var(--space) 0 0; min-height: var(--tap); min-width: var(--tap); text-align: left; font: inherit; color: inherit; text-transform: capitalize; }
   .aday h3 { font-size: var(--fs-s); color: var(--text-2); text-transform: capitalize; }
   .aday.today h3 { color: var(--text); }
-  .aev { min-height: var(--tap); }
+  .aev { height: var(--tap); }
   .empty { margin: 0; }
 
   .tray h2 { margin-bottom: var(--space); }
   .tray ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-  .tcard { width: 100%; min-height: 36px; padding: 4px 8px; text-align: left; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: grab; font-size: var(--fs-s); }
+  .tcard { width: 100%; min-height: var(--tap); padding: 4px 8px; text-align: left; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: grab; font-size: var(--fs-s); }
 </style>

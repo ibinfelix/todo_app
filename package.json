@@ -14,9 +14,11 @@
     "e2e": "playwright test",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run e2e",
     "test:db": "vitest run --config vitest.db.config.ts",
-    "e2e:supabase": "node scripts/e2e-supabase.mjs"
+    "e2e:supabase": "node scripts/e2e-supabase.mjs",
+    "e2e:firefox": "node scripts/e2e-firefox.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",

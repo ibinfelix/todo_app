@@ -29,13 +29,27 @@ export class IndexedDBAdapter implements RemoteStorage {
   async list<K extends Kind>(kind: K) {
     return visible(kind, await this.snapshot(), this.userId);
   }
+  /** What a write check needs: shares, categories and the item(s) it touches (not every item). */
+  private async writeContext(kind: Kind, id: string, targetItemId?: string): Promise<Snapshot> {
+    const db = await this.dbp;
+    const tx = db.transaction([...KINDS]);
+    const [shares, categories] = await Promise.all([tx.objectStore('shares').getAll(), tx.objectStore('categories').getAll()]);
+    const ids = [kind === 'items' ? id : null, targetItemId ?? null].filter((x): x is string => !!x);
+    const items = (await Promise.all(ids.map((i) => tx.objectStore('items').get(i)))).filter(Boolean);
+    return { shares, categories, items } as Snapshot;
+  }
+
   async put<K extends Kind>(kind: K, doc: Collections[K]) {
-    assertPut(kind, doc, await this.snapshot(), this.userId);
+    const target = kind === 'shares' && (doc as Collections['shares']).targetType === 'item' ? (doc as Collections['shares']).targetId : undefined;
+    assertPut(kind, doc, await this.writeContext(kind, doc.id, target), this.userId);
     await (await this.dbp).put(kind, doc);
     this.channel?.postMessage('change');
   }
   async delete(kind: Kind, id: string) {
-    if (!assertDelete(kind, id, await this.snapshot(), this.userId)) return;
+    const db = await this.dbp;
+    const existing = kind === 'shares' ? ((await db.get('shares', id)) as Collections['shares'] | undefined) : undefined;
+    const target = existing?.targetType === 'item' ? existing.targetId : undefined;
+    if (!assertDelete(kind, id, await this.writeContext(kind, id, target), this.userId)) return;
     await (await this.dbp).delete(kind, id);
     this.channel?.postMessage('change');
   }

@@ -92,7 +92,7 @@ export async function touchDrag(page: Page, source: Locator, target: Locator, wh
 }
 
 /** Waits until every local change has been handed to the server (outbox empty), as before a real reload. */
-export async function settle(page: Page) {
+export async function settle(page: Page, timeout = 5_000) {
   await expect
     .poll(() =>
       page.evaluate(async () => {
@@ -107,6 +107,7 @@ export async function settle(page: Page) {
         }
         return pending;
       }),
+      { timeout },
     )
     .toBe(0);
 }

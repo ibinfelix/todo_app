@@ -64,7 +64,7 @@
     position: fixed; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom));
     width: 52px; height: 52px; border-radius: 50%;
     border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow);
-    font-size: 26px; line-height: 1; color: var(--text); z-index: 20;
+    font-size: var(--fs-l); line-height: 1; color: var(--text); z-index: 20;
   }
   @media (min-width: 900px) {
     .quick, .fab { bottom: 24px; }

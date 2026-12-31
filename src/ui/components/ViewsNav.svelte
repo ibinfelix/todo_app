@@ -71,4 +71,8 @@
   .x { min-height: 28px; padding: 0 6px; color: var(--text-3); }
   .drop { position: relative; }
   .overlay { position: absolute; inset: 0; pointer-events: none; border-radius: var(--radius); }
+  @media (pointer: coarse), (max-width: 899px) {
+    .link, .x { min-height: var(--tap); }
+    .x { min-width: var(--tap); }
+  }
 </style>
